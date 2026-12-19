@@ -1,7 +1,6 @@
 // Stilpo 4K - readable source. The 4096-byte release is produced by build.sh
 // (minify -> lzma -> self-extracting launcher), following the TCEC 4K rules.
 #include <bits/stdc++.h>
-#include <x86intrin.h>
 using namespace std;
 using U = uint64_t;
 
@@ -12,10 +11,17 @@ U DM[8] = {~0ULL, ~0ULL, ~FA, ~FH, ~FA, ~FH, ~FA, ~FH};
 
 U sh(U b, int d) { return (d > 0 ? b << d : b >> -d); }
 
-// PEXT sliding attacks: t 0 bishop, 1 rook; tables are filled at startup
-U AT[107648], MK[128], KT[64];
-int OF[128];
-U sl(int t, int sq, U occ) { return AT[OF[t * 64 + sq] + _pext_u64(occ, MK[t * 64 + sq])]; }
+// sliding attacks by Kogge-Stone fills (t 0 bishop, 1 rook): three shifts per direction, no tables
+U KT[64];
+U sl(int t, int sq, U occ) {
+    U a = 0;
+    for (int d = 4 * !t; d < 4 + 4 * !t; d++) {
+        U g = 1ULL << sq, e = ~occ & DM[d];
+        for (int k = 1; k < 8; k *= 2) g |= e & sh(g, DS[d] * k), e &= sh(e, DS[d] * k);
+        a |= sh(g, DS[d]) & DM[d];
+    }
+    return a;
+}
 
 U adj(U b) { return b << 1 & ~FA | b >> 1 & ~FH; }
 U knight(U b) {
@@ -217,19 +223,13 @@ struct TTE {
 };
 const int TTN = 1 << 22, MATE = 30000, INF = 32000;
 TTE tt[TTN];
-#ifdef SMP
 // Lazy SMP: search state is per thread, the TT is shared, helpers run their own iterative deepening
 thread_local int CH[32768], hist[4096], CT[384][384], pm[130], killer[128], rootBest;
 thread_local U H[1100];
 thread_local long nodes;
-atomic<int> stopped;
+volatile int stopped;
 int gameLen, nThreads = 1;
 long startT, hardT;
-#else
-int CH[32768], hist[4096], CT[384][384], pm[130], killer[128], rootBest, stopped, gameLen;
-U H[1100];
-long nodes, startT, hardT;
-#endif
 
 long nowMs() { return chrono::steady_clock::now().time_since_epoch().count() / 1000000; }
 
@@ -348,16 +348,12 @@ int go(Pos& s, long soft) {
     stopped = 0;
     nodes = 0;
     int score = 0, best = 0;
-#ifdef SMP
-    vector<thread> th;
-    U* mh = H;
+    jthread th[999];
     for (int i = 1; i < nThreads; i++)
-        th.emplace_back([=] {
-            memcpy(H, mh, sizeof H);
+        th[i] = jthread([=] {
             Pos c = s;
-            for (int d = 1 + i % 2; d < 64 && !stopped; d++) search(c, -INF, INF, d, 0, 0);
+            for (int d = 1; d < 64 && !stopped; d++) search(c, -INF, INF, d, 0, 0);
         });
-#endif
     for (int d = 1; d < 64; d++) {
         int delta = 21, a = d > 3 ? score - delta : -INF, b = d > 3 ? score + delta : INF;
         for (;;) {
@@ -381,48 +377,25 @@ int go(Pos& s, long soft) {
 #endif
         if (nowMs() - startT > soft) break;
     }
-#ifdef SMP
     stopped = 1;
-    for (auto& t : th) t.join();
-#endif
     return best;
 }
 
 // ---------------------------------------------------------------- UCI
 int main() {
-    for (int q = 0, o = 0; q < 128; q++) {
-        U m = 0, x = 0, a, g, b = 1ULL << (q & 63);
-        // the first pass (x = 0) sees the full rays, so the mask is complete before x moves on
-        do {
-            a = 0;
-            for (int d = 0; d < 8; d++) {
-                KT[q & 63] |= sh(b, DS[d]) & DM[d];
-                if (d / 4 != q / 64)  // rook directions for q >= 64
-                    for (g = b; g = sh(g, DS[d]) & DM[d];) {
-                        if (sh(g, DS[d]) & DM[d]) m |= g;
-                        if (a |= g, g & x) break;
-                    }
-            }
-            AT[o + _pext_u64(x, m)] = a;
-        } while (x = x - m & m);
-        MK[q] = m, OF[q] = o;
-        o += 1 << popcount(m);
-    }
+    for (int q = 0; q < 64; q++)
+        for (int d = 0; d < 8; d++) KT[q] |= sh(1ULL << q, DS[d]) & DM[d];
     Pos pos;
     string line, tok;
     while (getline(cin, line)) {
         istringstream in(line);
         in >> tok;
         if (tok == "uci")
-#ifdef SMP
-            cout << "id name Stilpo\nid author Claude\noption name Threads type spin default 1 min 1 max 256\nuciok" << endl;
+            cout << "id name Stilpo\noption name Threads type spin default 1 min 1 max 999\nuciok" << endl;
         else if (tok == "setoption") {
             in >> tok >> tok;
-            if (tok == "Threads") in >> tok >> nThreads;
+            if (tok[0] == 'T') in >> tok >> nThreads;
         }
-#else
-            cout << "id name Stilpo\nid author Claude\nuciok" << endl;
-#endif
         else if (tok == "isready")
             cout << "readyok" << endl;
         else if (tok == "position") {

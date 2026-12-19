@@ -5,14 +5,14 @@ C++23, Code Golf.
 | Edition  | Size Limit | Opponent | Status |
 |---|---|---|---|
 | **Stilpo 2K** | 2048bytes | Micro-Max 4.8 | 평균 +58.5ELO (95%: -39.2~+166.5)) |
-| **Stilpo 4K** | TCEC 4K 규칙: LZMA (xz .lzma format, LZMA1) -> 4096bytes | ice4, 4ku | Improving(4053bytes) |
+| **Stilpo 4K** | TCEC 4K 규칙: LZMA (xz .lzma format, LZMA1) -> 4096bytes | ice4, 4ku | Improving(4092bytes) |
 
 ## 버전
 
 | | Version | Location |
 |---|---|---|
 | 최신 릴리스 | **Stilpo 4K 1.0** (tag `v1.0`) | [Releases 페이지](../../releases) |
-| 개발 버전 | 4K dev (1.0 이후 변경 없음, 4053bytes) | 이 저장소 `src/stilpo-4k/` |
+| 개발 버전 | 4K dev: Lazy SMP 내장, Kogge-Stone 슬라이더 (4092bytes) | 이 저장소 `src/stilpo-4k/` |
 
 ## Download
 
@@ -45,10 +45,8 @@ dataset/             튜닝·테스트용 데이터와 스크립트 (dataset/REA
 # 2K
 g++ -std=c++23 -O2 -o stilpo src/stilpo-2k/stilpo.cpp
 
-# 4K: 일반 빌드 (BMI2 CPU)
-g++ -std=c++23 -O3 -march=native -o stilpo src/stilpo-4k/stilpo.cpp
-# 4K: 멀티스레드
-g++ -std=c++23 -O3 -march=native -pthread -DSMP -o stilpo src/stilpo-4k/stilpo.cpp
+# 4K (Lazy SMP 포함, Threads 옵션)
+g++ -std=c++23 -O3 -march=native -pthread -o stilpo src/stilpo-4k/stilpo.cpp
 
 # 4096바이트 빌드 → src/stilpo-4k/stilpo4k
 src/stilpo-4k/build.sh
@@ -60,7 +58,7 @@ src/stilpo-4k/release.sh 1.0
 
 ## Stilpo 4K 구조
 
-- **board**: Bitboard, 수를 둘 때마다 판을 뒤집어 항상 둘 차례 쪽 기준으로 계산하고 슬라이더 공격은 PEXT 표로 조회
+- **board**: Bitboard, 수를 둘 때마다 판을 뒤집어 항상 둘 차례 쪽 기준으로 계산하고 슬라이더 공격은 Kogge-Stone 시프트 계산 (표 없음, PEXT 불필요)
 - **Search**: PVS, 반복심화 열망창(AW) TT(정적평가캐시) Nullmove RFP 레이저링 퓨틸리티 LMP
   로그 기반 LMR(히스토리·킬러·체크) IIR 킬러히스토리·연속히스토리 보정히스토리(재료·폰) 체크연장 반복검출
   탐색 상수는 SPSA로 튜닝
@@ -69,8 +67,7 @@ src/stilpo-4k/release.sh 1.0
 - **4K 소스 3단계**: `stilpo.cpp`(읽기용 본 소스, 약 20KB, 개선은 여기서) → `stilpo.min.cpp`(8032바이트 축약본) → LZMA 압축되어 `stilpo4k` 5번째 줄부터. 풀어 보기: `sed 1,4d src/stilpo-4k/stilpo4k | unxz`
 - **4096바이트 압축**: `minify.py` 가 소스를 줄이고(이름 배치는 `names.txt` 에 저장),
   `build.sh` 가 lzma 설정을 전수 탐색한 뒤 스트림 끝 바이트를 잘라 `launcher.sh` 뒤에 붙인다
-- **Lazy SMP**: TT는 공유하고 히스토리·킬러·반복 스택은 스레드마다 따로 둔다. 4096바이트 빌드에는 넣지 않는다
-- **`softpext.h`**: BMI2 X, PEXT -> SLOW CPU용 소프트웨어 PEXT (exe 빌드에서 사용)
+- **Lazy SMP**: `Threads` 옵션(1~999). TT는 공유하고 히스토리·킬러·반복 스택은 스레드마다 따로 둔다. 4096바이트 빌드에도 들어 있다
 
 ## 대국 조건
 

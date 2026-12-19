@@ -1,6 +1,6 @@
 #!/bin/sh
 # Make every file of one Stilpo 4K release from the current stilpo.cpp, so all of them always match:
-#   stilpo-4k-V-windows-x86_64{-bmi2,-avx2,-modern,}.exe   Windows builds (not size-limited, Threads option)
+#   stilpo-4k-V-windows-x86_64{-avx2,-modern,}.exe         Windows builds (not size-limited)
 #   stilpo-4k-V-linux-4096b                                  TCEC 4K entry (launcher + LZMA payload, must be <= 4096 B)
 #   stilpo-4k-V-src-readable.cpp / -src-minified.cpp / -src.lzma   the source in its three forms
 #   stilpo-4k-V-SHA256SUMS, stilpo-4k-V-release.zip         checksums of all files, everything in one zip
@@ -22,12 +22,11 @@ cp stilpo4k "$P-linux-4096b"
 sed -E 's/\blong\b/int64_t/g; s/\b([0-9]+)L\b/int64_t(\1)/g' stilpo.cpp > "$O/win-src.cpp"
 CXX=${CXX:-x86_64-w64-mingw32-g++-posix}
 build() {
-    $CXX -std=c++23 -O3 -flto -DSMP -static -s -w $2 "$O/win-src.cpp" -o "$P-windows-$1.exe"
+    $CXX -std=c++23 -O3 -flto -static -s -w $2 "$O/win-src.cpp" -o "$P-windows-$1.exe"
 }
-build x86_64-bmi2 "-march=x86-64-v3"                                # AVX2 + hardware PEXT: Intel Haswell+, AMD Zen3+
-build x86_64-avx2 "-march=x86-64-v3 -mno-bmi2 -include softpext.h"  # AVX2, software PEXT: AMD Zen1/Zen2
-build x86_64-modern "-march=x86-64-v2 -include softpext.h"          # older CPUs with POPCNT
-build x86_64 "-march=x86-64 -include softpext.h"                    # any 64-bit CPU
+build x86_64-avx2 "-march=x86-64-v3"     # AVX2: Intel Haswell+, AMD Zen 1+
+build x86_64-modern "-march=x86-64-v2"   # older CPUs with POPCNT
+build x86_64 "-march=x86-64"             # any 64-bit CPU
 rm "$O/win-src.cpp"
 cd "$O"
 sha256sum "stilpo-4k-$V"-* > "stilpo-4k-$V-SHA256SUMS"
