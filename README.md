@@ -9,16 +9,16 @@ C++23, Code Golf.
 
 ## 버전
 
-| | 버전 | 위치 |
+| | Version | Location |
 |---|---|---|
 | 최신 릴리스 | **Stilpo 4K 1.0** | [Releases 페이지](../../releases) |
 | 개발 버전 | 4K dev (1.0 이후 변경 없음, 4053bytes) | 이 저장소 `src/stilpo-4k/` |
 
-## 다운로드
+## Download
 
-컴파일러 없이 체스 GUI(CuteChess, Arena 등)에 바로 등록해 쓸 수 있도록, CPU별로 미리 빌드한 실행 파일은 전부 [Releases 페이지](../../releases)에만 올린다.
+CPU별로 미리 빌드한 실행 파일은 전부 [Releases 페이지](../../releases)에만 올린다
 
-| 파일 | CPU |
+| File | CPU |
 |---|---|
 | `stilpo-4k-1.0-windows-x86_64-bmi2.exe` | 권장, 최신 Intel/AMD (Intel Haswell 이후, AMD Zen 3 이후) |
 | `stilpo-4k-1.0-windows-x86_64-avx2.exe` | AMD Zen 1/2 (Ryzen 1000~3000): 소프트웨어 PEXT |
