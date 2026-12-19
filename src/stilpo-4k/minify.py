@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Minify Stilpo source: drop comments and #ifdef blocks, rename identifiers, squeeze whitespace."""
+import re, sys, collections
+src = open(sys.argv[1], encoding="latin1").read()
+# drop #ifdef ... #endif blocks (debug only)
+src = re.sub(r'#ifdef \w+\n(.*?)#endif\n', lambda m: m.group(1).split('#else\n')[1] if '#else\n' in m.group(1) else '', src, flags=re.S)
+# pack the eval parameter table into a raw byte string decoded at startup
+pm = re.search(r'int P\[(\d+)\] = \{(.*?)\};', src, re.S)
+if pm:
+    n = int(pm.group(1)); vals = []
+    for t in re.findall(r'S\(\s*(-?\d+),\s*(-?\d+)\)|(?<![\w(])(-?\d+)(?![\w)])', pm.group(2)):
+        vals += [int(t[0]), int(t[1])] if t[0] != '' else [int(t[2]), 0]
+    assert len(vals) == 2 * n
+    bs = []
+    for i, v in enumerate(vals):
+        q = round(v / (9 if i < 12 else 4 if i < 204 else 2))
+        q = max(-127, min(127, q))
+        while (q & 255) in (0, 10, 13, 34, 92, 63): q += 1 if q < 0 else -1
+        bs.append(chr(q & 255))
+    src = src.replace(pm.group(0), 'int P[%d];' % n)
+    src = src.replace('int main() {', 'int main() {\n    for (int i = 0; i < %d; i++) P[i] = (PD[2 * i] + PD[2 * i + 1] * 65536) * (i < 6 ? 9 : i < 102 ? 4 : 2);' % n, 1)
+    src = re.sub(r'#define S\(a, b\)[^\n]*\n', '', src)
+    src = src.replace('int P[%d];' % n, 'int P[%d];\nconst char* PD = "%s";' % (n, ''.join(bs).replace('\\', '\\\\')), 1)
+src = re.sub(r'//[^\n]*', '', src)
+src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
+KEEP = set('''alignas auto bool break case char const constexpr continue default do double else enum extern false float for if inline int long namespace operator return short signed sizeof static struct switch true typedef unsigned using void while
+std bits stdc include define main
+abs swap max min clamp log fill memset popcount countr_zero countl_zero byteswap max_element getline istream istringstream string cout cin endl isdigit islower tolower
+__builtin_ia32_pext_di _pext_u64 chrono duration_cast milliseconds steady_clock now time_since_epoch count vector begin end find npos function uint64_t int16_t uint8_t
+'''.split())
+tok_re = re.compile(r'''(?P<pp>\#[^\n]*)|(?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<id>[A-Za-z_]\w*)|(?P<num>0[xX][0-9a-fA-F]+[uUlL]*|\d+\.?\d*(?:[eE][-+]?\d+)?[uUlL]*)|(?P<op>::|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^!~<>=?:;,.(){}\[\]])|(?P<ws>\s+)''')
+toks = []
+pos = 0
+while pos < len(src):
+    m = tok_re.match(src, pos)
+    if not m: raise SystemExit('cannot tokenize at: ' + src[pos:pos+40])
+    pos = m.end()
+    k = m.lastgroup
+    if k == 'ws': continue
+    toks.append((k, m.group()))
+# identifiers to rename
+cnt = collections.Counter(v for k, v in toks if k == 'id' and v not in KEEP)
+names = []
+alpha = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+for c in alpha: names.append(c)
+for c in alpha:
+    for d in alpha + '0123456789_': names.append(c + d)
+names = [n for n in names if n not in KEEP]
+ren = {v: names[i] for i, (v, _) in enumerate(cnt.most_common())}
+def emit(ren):
+    out = []
+    prev = ''
+    for k, v in toks:
+        if k == 'pp':
+            # #define macro bodies: rename identifiers inside
+            if v.startswith('#define'):
+                body = re.sub(r'[A-Za-z_]\w*', lambda m: ren.get(m.group(), m.group()), v[7:])
+                body = re.sub(r'\s+', ' ', body).strip()
+                body = re.sub(r'\s*([-+*/%&|^!~<>=?:;,(){}\[\]])\s*', r'\1', body)
+                # keep the space between macro name+params and body
+                mm = re.match(r'(\w+\([^)]*\))(.*)', body)
+                v = '#define ' + (mm.group(1) + ' ' + mm.group(2) if mm else body)
+            else:
+                v = re.sub(r'\s+', '', v)
+            if out and out[-1] != '\n': out.append('\n')
+            out.append(v); out.append('\n'); prev = '\n'; continue
+        if k == 'id': v = ren.get(v, v)
+        if (prev and (prev[-1].isalnum() or prev[-1] == '_')) and (v[0].isalnum() or v[0] == '_'): out.append(' ')
+        elif prev and prev[-1] in '+-&|<>' and v[0] == prev[-1]: out.append(' ')
+        out.append(v); prev = v
+    return (''.join(out).strip() + '\n').encode('latin1')
+# hill-climb the name assignment for the best lzma size (deterministic)
+import lzma, random, os
+def csize(b):
+    return len(lzma.compress(b, format=lzma.FORMAT_ALONE, filters=[{'id': lzma.FILTER_LZMA1, 'preset': 9 | lzma.PRESET_EXTREME, 'lc': 0, 'lp': 0, 'pb': 0, 'dict_size': 1 << 16}]))
+# start from the saved name map (names.txt next to this script), if any
+mapf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'names.txt')
+if os.path.exists(mapf):
+    saved = dict(l.split() for l in open(mapf) if l.strip())
+    used = set()
+    for v in ren:
+        if v in saved and saved[v] in names and saved[v] not in used: ren[v] = saved[v]; used.add(saved[v])
+        else: ren[v] = None
+    free = [n for n in names if n not in used]
+    for v in ren:
+        if ren[v] is None: ren[v] = free.pop(0)
+iters = int(os.environ.get('NAMEOPT', '0'))
+if iters:
+    rng = random.Random(1)
+    ids = list(ren)
+    pool = names[:max(len(ids), 80)]
+    best = csize(emit(ren))
+    for it in range(iters):
+        i = rng.randrange(len(ids))
+        old = ren[ids[i]]
+        nn = pool[rng.randrange(len(pool))]
+        owner = next((x for x in ids if ren[x] == nn), None)
+        ren[ids[i]] = nn
+        if owner: ren[owner] = old
+        sz = csize(emit(ren))
+        if sz <= best: best = sz
+        else:
+            ren[ids[i]] = old
+            if owner: ren[owner] = nn
+    sys.stderr.write('nameopt %d\n' % best)
+    open(mapf, 'w').write(''.join('%s %s\n' % kv for kv in sorted(ren.items())))
+sys.stdout.buffer.write(emit(ren))
+raise SystemExit
+out = []
+prev = ''
+def wordy(s): return s and (s[-1].isalnum() or s[-1] == '_')
+for k, v in toks:
+    if k == 'pp':
+        # #define macro bodies: rename identifiers inside
+        if v.startswith('#define'):
+            body = re.sub(r'[A-Za-z_]\w*', lambda m: ren.get(m.group(), m.group()), v[7:])
+            body = re.sub(r'\s+', ' ', body).strip()
+            body = re.sub(r'\s*([-+*/%&|^!~<>=?:;,(){}\[\]])\s*', r'\1', body)
+            # keep the space between macro name+params and body
+            mm = re.match(r'(\w+\([^)]*\))(.*)', body)
+            v = '#define ' + (mm.group(1) + ' ' + mm.group(2) if mm else body)
+        else:
+            v = re.sub(r'\s+', '', v).replace('#include', '#include')
+        if out and out[-1] != '\n': out.append('\n')
+        out.append(v); out.append('\n'); prev = '\n'; continue
+    if k == 'id': v = ren.get(v, v)
+    if wordy(prev) and (v[0].isalnum() or v[0] == '_'): out.append(' ')
+    elif prev and prev[-1] in '+-&|<>' and v[0] == prev[-1]: out.append(' ')
+    out.append(v); prev = v
+sys.stdout.buffer.write((''.join(out).strip() + '\n').encode('latin1'))
