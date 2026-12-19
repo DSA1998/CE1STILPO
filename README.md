@@ -5,14 +5,14 @@ C++23, Code Golf.
 | Edition  | Size Limit | Opponent | Status |
 |---|---|---|---|
 | **Stilpo 2K** | 2048bytes | Micro-Max 4.8 | 평균 +58.5ELO (95%: -39.2~+166.5)) |
-| **Stilpo 4K** | TCEC 4K 규칙: LZMA (xz .lzma format, LZMA1) -> 4096bytes | ice4, 4ku | Improving(4080bytes) |
+| **Stilpo 4K** | TCEC 4K 규칙: LZMA (xz .lzma format, LZMA1) -> 4096bytes | ice4, 4ku | Improving(4084bytes) |
 
 ## 버전
 
 | | Version | Location |
 |---|---|---|
 | 최신 릴리스 | **Stilpo 4K 1.0** (tag `v1.0`) | [Releases 페이지](../../releases) |
-| 개발 버전 | 4K dev: Lazy SMP 내장, Kogge-Stone 슬라이더 (4080bytes) | 이 저장소 `src/stilpo-4k/` |
+| 개발 버전 | 4K dev: Lazy SMP 내장, Kogge-Stone 슬라이더, 늦은 잡는 수 감소 (4084bytes) | 이 저장소 `src/stilpo-4k/` |
 
 ## Download
 

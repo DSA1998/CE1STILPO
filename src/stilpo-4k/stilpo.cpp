@@ -302,7 +302,7 @@ int search(Pos& s, int alpha, int beta, int depth, int ply, int nul) {
         if (qs || legal == 1)
             v = -search(c, -beta, -alpha, depth - 1, ply + 1, 1);
         else {
-            int r = depth > 2 && quiet ? max(0, int(736 + log(depth) * log(legal) * 485) - pv * 1024 - hist[mv & 4095] / 8 - ct[pm[ply + 1]] / 16 - (mv == killer[ply] || inCheck(c)) * 834) / 1024 : 0;
+            int r = depth > 2 && quiet ? max(0, int(736 + log(depth) * log(legal) * 485) - pv * 1024 - hist[mv & 4095] / 8 - ct[pm[ply + 1]] / 16 - (mv == killer[ply] || inCheck(c)) * 834) / 1024 : depth > 2 && legal > 3;
             v = -search(c, -alpha - 1, -alpha, depth - 1 - r, ply + 1, 1);
             if (v > alpha && r) v = -search(c, -alpha - 1, -alpha, depth - 1, ply + 1, 1);
             if (v > alpha && v < beta) v = -search(c, -beta, -alpha, depth - 1, ply + 1, 1);
