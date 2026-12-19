@@ -11,7 +11,7 @@ C++23, Code Golf.
 
 | | Version | Location |
 |---|---|---|
-| 최신 릴리스 | **Stilpo 4K 1.0** | [Releases 페이지](../../releases) |
+| 최신 릴리스 | **Stilpo 4K 1.0** (tag `v1.0`) | [Releases 페이지](../../releases) |
 | 개발 버전 | 4K dev (1.0 이후 변경 없음, 4053bytes) | 이 저장소 `src/stilpo-4k/` |
 
 ## Download
@@ -35,6 +35,7 @@ exe는 추가 DLL이 필요 없으며 `Threads` 옵션(Lazy SMP, 기본 1)을 �
 src/
   stilpo-2k/         2KB: stilpo.cpp (2044B), stilpo-readable.cpp
   stilpo-4k/         4K: stilpo.cpp (본 소스), stilpo.min.cpp (축약본), stilpo4k (최신 4096바이트 빌드), 빌드 스크립트
+tools/               개발 도구: 대국, SPSA·Texel 튜닝, 4096바이트 맞추기 (tools/README.md)
 dataset/             튜닝·테스트용 데이터와 스크립트 (dataset/README.md)
 ```
 
@@ -51,7 +52,7 @@ g++ -std=c++23 -O3 -march=native -pthread -DSMP -o stilpo src/stilpo-4k/stilpo.c
 
 # 4096바이트 빌드 → src/stilpo-4k/stilpo4k
 src/stilpo-4k/build.sh
-# 릴리스 파일 일체(exe 4종 + 4096바이트 빌드 + 체크섬) → src/stilpo-4k/dist/ (g++-mingw-w64-x86-64-posix 필요)
+# 릴리스 파일 일체(exe 4종, 4096바이트 빌드, 소스 3종, 체크섬, zip) → src/stilpo-4k/dist/stilpo-4k-버전/ (g++-mingw-w64-x86-64-posix 필요)
 src/stilpo-4k/release.sh 1.0
 ```
 
