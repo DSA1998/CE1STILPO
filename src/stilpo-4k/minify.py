@@ -86,10 +86,13 @@ if os.path.exists(mapf):
         if ren[v] is None: ren[v] = free.pop(0)
 iters = int(os.environ.get('NAMEOPT', '0'))
 if iters:
-    rng = random.Random(1)
+    rng = random.Random(int(os.environ.get('NAMESEED', '1')))
+    temp = float(os.environ.get('NAMET', '0'))  # >0: annealing, accept a worse swap with prob exp(-d/T), T falls linearly
+    cur = None
     ids = list(ren)
     pool = names[:max(len(ids), 80)]
-    best = csize(emit(ren))
+    best = cur = csize(emit(ren))
+    bestren = dict(ren)
     for it in range(iters):
         i = rng.randrange(len(ids))
         old = ren[ids[i]]
@@ -98,10 +101,14 @@ if iters:
         ren[ids[i]] = nn
         if owner: ren[owner] = old
         sz = csize(emit(ren))
-        if sz <= best: best = sz
+        t = temp * (1 - it / iters)
+        if sz <= cur or t > 0 and rng.random() < 2.718 ** ((cur - sz) / t):
+            cur = sz
+            if sz < best or sz == best: best = sz; bestren = dict(ren)
         else:
             ren[ids[i]] = old
             if owner: ren[owner] = nn
+    ren = bestren
     sys.stderr.write('nameopt %d\n' % best)
     open(mapf, 'w').write(''.join('%s %s\n' % kv for kv in sorted(ren.items())))
 sys.stdout.buffer.write(emit(ren))
