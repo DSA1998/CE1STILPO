@@ -6,7 +6,7 @@ from multiprocessing import Pool
 A, B, pairs = (sys.argv[1], sys.argv[2], int(sys.argv[3])) if __name__ == "__main__" else ("", "", 0)
 base = float(sys.argv[4]) if len(sys.argv) > 4 and __name__ == "__main__" else 15; inc = float(sys.argv[5]) if len(sys.argv) > 5 and __name__ == "__main__" else 0.15
 conc = int(sys.argv[6]) if len(sys.argv) > 6 and __name__ == "__main__" else 4; off = int(sys.argv[7]) if len(sys.argv) > 7 and __name__ == "__main__" else 0
-OPTS = {}
+OPTS = {True: os.environ.get('OPT_A', ''), False: os.environ.get('OPT_B', '')}  # e.g. OPT_A='setoption name Threads value 2'
 BOOK = [l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'book.epd')).read().split('\n') if l.strip()]
 class E:
     def __init__(s, cmd):
@@ -26,7 +26,7 @@ def game(arg):
     fen = BOOK[(gi // 2 + off) % len(BOOK)]
     eng = {True: E(A), False: E(B)}  # True = A
     for w, e in eng.items():
-        if OPTS: e.send(OPTS[w].rstrip("\n"))
+        if OPTS[w]: e.send(OPTS[w]); e.send("isready"); e.wait("readyok")
         e.send("ucinewgame")
     b = chess.Board(fen); clk = {chess.WHITE: base, chess.BLACK: base}; res = None; why = ''
     while True:

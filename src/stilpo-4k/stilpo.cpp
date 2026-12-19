@@ -225,8 +225,7 @@ const int TTN = 1 << 22, MATE = 30000, INF = 32000;
 TTE tt[TTN];
 // Lazy SMP: search state is per thread, the TT is shared, helpers run their own iterative deepening
 thread_local int CH[32768], hist[4096], CT[384][384], pm[130], killer[128], rootBest;
-thread_local U H[1100];
-thread_local long nodes;
+thread_local U H[1100], nodes;
 volatile int stopped;
 int gameLen, nThreads = 1;
 long startT, hardT;
@@ -350,9 +349,8 @@ int go(Pos& s, long soft) {
     int score = 0, best = 0;
     jthread th[999];
     for (int i = 1; i < nThreads; i++)
-        th[i] = jthread([=] {
-            Pos c = s;
-            for (int d = 1; d < 64 && !stopped; d++) search(c, -INF, INF, d, 0, 0);
+        th[i] = jthread([&] {
+            for (int d = 1; d < 64 && !stopped; d++) search(s, -INF, INF, d, 0, 0);
         });
     for (int d = 1; d < 64; d++) {
         int delta = 21, a = d > 3 ? score - delta : -INF, b = d > 3 ? score + delta : INF;
