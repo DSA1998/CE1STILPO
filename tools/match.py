@@ -76,3 +76,15 @@ if __name__ == '__main__':
                 sd = math.sqrt((W * (1 - s) ** 2 + L * s ** 2 + D * (.5 - s) ** 2) / n) / math.sqrt(n)
                 e2 = 400 / math.log(10) * 2 * sd / (s * (1 - s)) if 0 < s < 1 else 0
                 print(f"{n}: +{W} ={D} -{L}  {s*100:.1f}%  elo {elo:+.0f} +-{e2:.0f}  {whys}", flush=True)
+            # SPRT="elo0,elo1": stop once the log-likelihood ratio leaves [ln(b/(1-a)), ln((1-b)/a)], a = b = 0.05
+            if os.environ.get('SPRT') and 0 < s < 1 and n >= 20:
+                e0, e1 = (float(x) for x in os.environ['SPRT'].split(','))
+                s0, s1 = (1 / (1 + 10 ** (-x / 400)) for x in (e0, e1))
+                var = (W * (1 - s) ** 2 + L * s ** 2 + D * (.5 - s) ** 2) / n
+                llr = n * (s1 - s0) * (2 * s - s0 - s1) / (2 * var) if var > 0 else 0
+                if abs(llr) >= math.log(19):
+                    elo = -400 * math.log10(1 / s - 1)
+                    sd = math.sqrt(var / n); e2 = 400 / math.log(10) * 2 * sd / (s * (1 - s))
+                    print(f"{n}: +{W} ={D} -{L}  {s*100:.1f}%  elo {elo:+.0f} +-{e2:.0f}  {whys}  SPRT[{e0:g},{e1:g}] {'H1 accepted' if llr > 0 else 'H0 accepted'} llr {llr:.2f}", flush=True)
+                    if jo: jo.flush()
+                    os._exit(0)

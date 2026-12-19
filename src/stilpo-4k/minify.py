@@ -24,7 +24,7 @@ if pm:
 src = re.sub(r'//[^\n]*', '', src)
 src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
 KEEP = set('''alignas auto bool break case char const constexpr continue default do double else enum extern false float for if inline int long namespace operator return short signed sizeof static struct switch true typedef unsigned using void while
-std bits stdc include define main thread_local volatile jthread
+std bits stdc include define main thread_local volatile jthread __builtin_prefetch
 abs swap max min clamp log fill memset popcount countr_zero countl_zero byteswap max_element getline istream istringstream string cout cin endl isdigit islower tolower
 __builtin_ia32_pext_di _pext_u64 chrono duration_cast milliseconds steady_clock now time_since_epoch count vector begin end find npos function uint64_t int16_t uint8_t
 '''.split())
