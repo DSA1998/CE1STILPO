@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the 4096-byte release: ../../engine/stilpo4k (sh launcher + lzma-compressed minified source)
+# Build the 4096-byte release: stilpo4k (sh launcher + lzma-compressed minified source)
 set -e
 cd "$(dirname "$0")"
 python3 minify.py stilpo.cpp > stilpo.min.cpp
@@ -17,7 +17,7 @@ for cut in $(seq 1 24); do
   if head -c $n payload.lzma | lzma -dc 2>/dev/null | python3 -c "import sys;d=sys.stdin.buffer.read();s=open('stilpo.min.cpp','rb').read();sys.exit(not(s.startswith(d) and d.rstrip()==s.rstrip()))"; then keep=$n; fi
 done
 head -c $keep payload.lzma > payload.cut && mv payload.cut payload.lzma
-OUT=../../engine/stilpo4k
+OUT=stilpo4k
 cat launcher.sh payload.lzma > $OUT
 chmod +x $OUT
 rm payload.lzma
