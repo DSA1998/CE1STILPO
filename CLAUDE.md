@@ -53,7 +53,7 @@ dataset/                  튜닝 데이터, 아카이브 (큰 파일, 필요할 
 
 ## 다음 할 일 (우선순위)
 1. `tools/experiments/cho2.patch` (잡는 수 히스토리 정렬, +17B). 같은 원리의 55B 버전이 **+39 ±25 (SPRT 통과)** → cho2로 재확인 후 채택.
-2. `fu.patch` (follow-up 히스토리, +24B), `ucl.patch` (보정값 클수록 LMR 감소↓, 독자), `hdv.patch` (보조 스레드별 LMR 기본값 다양화, 3T 대 3T로 시험) — 미측정. ucl 60판 +6 ±58.
+2. `fu.patch` (follow-up 히스토리, +24B), `hdv.patch` (보조 스레드별 LMR 기본값 다양화, 3T 대 3T로 시험) — 미측정. (ucl.patch는 200판 −16 ±34로 기각.)
 3. 1T 손실 회복: Kogge-Stone 전환으로 nps −14% → 탐색·시간 상수 SPSA 재튜닝.
 4. 바이트가 생기면: 자식 노드 TT 프리페치(+3.7% 속도, 27B), 퀸 공격 중복 제거(+3%, 23B).
 - 이미 기각된 것과 근거·전체 기록: `tools/ROADMAP.md` (9~11장).
