@@ -2,76 +2,46 @@
 
 C++23, Code Golf.
 
-| Edition  | Size Limit | Opponent | Status |
-|---|---|---|---|
-| **Stilpo 2K** | 2048bytes | Micro-Max 4.8 | 평균 +58.5ELO (95%: -39.2~+166.5)) |
-| **Stilpo 4K** | TCEC 4K 규칙: LZMA (xz .lzma format, LZMA1) -> 4096bytes | ice4, 4ku | Improving(4067bytes) |
+| Edition | Size Limit | Opponent | Status |
+| :--- | :--- | :--- | :--- |
+| **Stilpo 2K** | 2,048 bytes | Micro-Max 4.8 | Avg. +58.5 Elo (95% CI: -39.2 to +166.5) |
+| **Stilpo 4K** | TCEC 4K rules: LZMA (`xz .lzma`, LZMA1) → 4,096 bytes | ice4, 4ku | Improving (4,067 bytes) |
 
-## 버전
 
-| | Version | Location |
-|---|---|---|
-| 최신 릴리스 | **Stilpo 4K 1.0** (tag `v1.0`) | [Releases 페이지](../../releases) |
-| 개발 버전 | 4K dev: Lazy SMP 내장, Kogge-Stone 슬라이더, 늦은 잡는 수 감소 (4067bytes) | 이 저장소 `src/stilpo-4k/` |
+## Version
 
-## Download
+Pre-built binaries of **Stilpo 4K** are available on the [Releases](../../releases) page. The latest development version (4,067 bytes; Lazy SMP, Kogge-Stone sliders, LMR on captures) is maintained in `src/stilpo-4k/`.
 
-CPU별로 미리 빌드한 실행 파일은 전부 [Releases 페이지](../../releases)에만 올린다
 
-| File | CPU |
-|---|---|
-| `stilpo-4k-1.0-windows-x86_64-bmi2.exe` | 권장, 최신 Intel/AMD (Intel Haswell 이후, AMD Zen 3 이후) |
-| `stilpo-4k-1.0-windows-x86_64-avx2.exe` | AMD Zen 1/2 (Ryzen 1000~3000): 소프트웨어 PEXT |
-| `stilpo-4k-1.0-windows-x86_64-modern.exe` | POPCNT 지원 구형 CPU |
-| `stilpo-4k-1.0-windows-x86_64.exe` | 모든 64비트 x86 CPU |
-| `stilpo-4k-1.0-linux-4096b` | TCEC 4K 규격 4096바이트 빌드 (Linux, `xz`·C++23 `g++` 필요, 실행하면 스스로 압축을 풀고 컴파일) |
-| `Source code (zip / tar.gz)` | 그 시점 소스 스냅샷 (GitHub이 자동으로 묶어 줌) |
 
-exe는 추가 DLL이 필요 없으며 `Threads` 옵션(Lazy SMP, 기본 1)을 지원
-
-## 저장소 구성 (최신 개발 소스)
+## configuration
 
 ```
-src/
-  stilpo-2k/         2KB: stilpo.cpp (2044B), stilpo-readable.cpp
-  stilpo-4k/         4K: stilpo.cpp (본 소스), stilpo.min.cpp (축약본), stilpo4k (최신 4096바이트 빌드), 빌드 스크립트
-tools/               개발 도구: 대국, SPSA·Texel 튜닝, 4096바이트 맞추기 (tools/README.md)
-dataset/             튜닝·테스트용 데이터와 스크립트 (dataset/README.md)
+Project Structure
+
+• src/stilpo-2k/: 2 KB variant (stilpo.cpp [2,044 B], stilpo-readable.cpp).
+• src/stilpo-4k/: 4 KB variant (stilpo.cpp, stilpo.min.cpp, stilpo4k [4,096 B], build scripts).
+• tools/: Utilities for matches, SPSA/Texel tuning, and 4 KB packing (tools/README.md).
+• dataset/: Datasets and scripts for tuning and testing (dataset/README.md).
 ```
 
-## 빌드
+## build
 
 ```sh
 # 2K
 g++ -std=c++23 -O2 -o stilpo src/stilpo-2k/stilpo.cpp
 
-# 4K (Lazy SMP 포함, Threads 옵션)
+# 4K (with Lazy SMP and Threads option)
 g++ -std=c++23 -O3 -march=native -pthread -o stilpo src/stilpo-4k/stilpo.cpp
 
-# 4096바이트 빌드 → src/stilpo-4k/stilpo4k
+# 4,096-byte packed build -> src/stilpo-4k/stilpo4k
 src/stilpo-4k/build.sh
-# 릴리스 파일 일체(exe 4종, 4096바이트 빌드, 소스 3종, 체크섬, zip) → src/stilpo-4k/dist/stilpo-4k-버전/ (g++-mingw-w64-x86-64-posix 필요)
+
+# Release bundle (exe, 4K build, checksums, zip -> src/stilpo-4k/dist/stilpo-4k-<ver>/; requires g++-mingw-w64-x86-64-posix)
 src/stilpo-4k/release.sh 1.0
 ```
 
-`stilpo-2k/stilpo.cpp` 에는 출력할 수 없는 바이트가 문자열 안에 들어 있으니 파일을 그대로 컴파일해야 한다.
+stilpo-2k/stilpo.cpp contains unprintable bytes in its strings so compile the file as-is.
 
-## Stilpo 4K 구조
-
-- **board**: Bitboard, 수를 둘 때마다 판을 뒤집어 항상 둘 차례 쪽 기준으로 계산하고 슬라이더 공격은 Kogge-Stone 시프트 계산 (표 없음, PEXT 불필요)
-- **Search**: PVS, 반복심화 열망창(AW) TT(정적평가캐시) Nullmove RFP 레이저링 퓨틸리티 LMP
-  로그 기반 LMR(히스토리·킬러·체크) IIR 킬러히스토리·연속히스토리 보정히스토리(재료·폰) 체크연장 반복검출
-  탐색 상수는 SPSA로 튜닝
-- **EVAL**: 테이퍼드 HCE 기물 위치표 이동성 폰구조 통과폰 킹안전 위협 공간 ㅣ Stockfish 평가 라벨로 Texel 튜닝
-- **UCI**: `position startpos/fen ... moves`, `go wtime/btime/winc/binc/movetime`.
-- **4K 소스 3단계**: `stilpo.cpp`(읽기용 본 소스, 약 20KB, 개선은 여기서) → `stilpo.min.cpp`(8032바이트 축약본) → LZMA 압축되어 `stilpo4k` 5번째 줄부터. 풀어 보기: `sed 1,4d src/stilpo-4k/stilpo4k | unxz`
-- **4096바이트 압축**: `minify.py` 가 소스를 줄이고(이름 배치는 `names.txt` 에 저장),
-  `build.sh` 가 lzma 설정을 전수 탐색한 뒤 스트림 끝 바이트를 잘라 `launcher.sh` 뒤에 붙인다
-- **Lazy SMP**: `Threads` 옵션(1~999). TT는 공유하고 히스토리·킬러·반복 스택은 스레드마다 따로 둔다. 4096바이트 빌드에도 들어 있다
-
-## 대국 조건
-
-엔진 하나당 코어 1개, 폰더링 없음, 검증 시간 15초+0.15초. 상대는 TCEC 4K 엔진 ice4, 4ku.
-최근 측정(200판씩): 4ku 상대 −40 ±40 Elo, ice4 상대 −175 ±43 Elo.
 
 (supported by OPUS5.5)
