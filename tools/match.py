@@ -3,9 +3,10 @@ import os
 """UCI vs UCI match. usage: match.py A B pairs [base inc conc offset]  (A,B: engine command lines)"""
 import sys, subprocess, time, chess, math, shlex, random, json
 from multiprocessing import Pool
-A, B, pairs = (sys.argv[1], sys.argv[2], int(sys.argv[3])) if __name__ == "__main__" else ("", "", 0)
-base = float(sys.argv[4]) if len(sys.argv) > 4 and __name__ == "__main__" else 15; inc = float(sys.argv[5]) if len(sys.argv) > 5 and __name__ == "__main__" else 0.15
-conc = int(sys.argv[6]) if len(sys.argv) > 6 and __name__ == "__main__" else 4; off = int(sys.argv[7]) if len(sys.argv) > 7 and __name__ == "__main__" else 0
+RUN = __name__ in ("__main__", "__mp_main__")  # __mp_main__: Windows spawn workers re-import the script and need the same args
+A, B, pairs = (sys.argv[1], sys.argv[2], int(sys.argv[3])) if RUN else ("", "", 0)
+base = float(sys.argv[4]) if len(sys.argv) > 4 and RUN else 15; inc = float(sys.argv[5]) if len(sys.argv) > 5 and RUN else 0.15
+conc = int(sys.argv[6]) if len(sys.argv) > 6 and RUN else 4; off = int(sys.argv[7]) if len(sys.argv) > 7 and RUN else 0
 OPTS = {True: os.environ.get('OPT_A', ''), False: os.environ.get('OPT_B', '')}  # e.g. OPT_A='setoption name Threads value 2'
 BOOK = [l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'book.epd')).read().split('\n') if l.strip()]
 class E:
