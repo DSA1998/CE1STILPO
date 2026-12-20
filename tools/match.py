@@ -1,7 +1,7 @@
 import os
 #!/usr/bin/env python3
 """UCI vs UCI match. usage: match.py A B pairs [base inc conc offset]  (A,B: engine command lines)"""
-import sys, subprocess, time, chess, math, shlex, random
+import sys, subprocess, time, chess, math, shlex, random, json
 from multiprocessing import Pool
 A, B, pairs = (sys.argv[1], sys.argv[2], int(sys.argv[3])) if __name__ == "__main__" else ("", "", 0)
 base = float(sys.argv[4]) if len(sys.argv) > 4 and __name__ == "__main__" else 15; inc = float(sys.argv[5]) if len(sys.argv) > 5 and __name__ == "__main__" else 0.15
@@ -17,6 +17,7 @@ class E:
         while True:
             l = s.p.stdout.readline()
             if not l: raise EOFError
+            if ' score ' in l: s.info = l.split()
             if l.startswith(pre): return l.strip()
     def close(s):
         try: s.send("quit"); s.p.wait(timeout=2)
@@ -29,16 +30,23 @@ def game(arg):
         if OPTS[w]: e.send(OPTS[w]); e.send("isready"); e.wait("readyok")
         e.send("ucinewgame")
     b = chess.Board(fen); clk = {chess.WHITE: base, chess.BLACK: base}; res = None; why = ''
+    rec = []  # per move: [mover is A, score (cp; mate = +-(30000 - n)) from the mover's side, depth, clock left] (REC=path)
     while True:
         o = b.outcome(claim_draw=True)
         if o: res = o.result(); why = o.termination.name; break
         if b.ply() > 500: res = '1/2-1/2'; why = 'maxply'; break
         e = eng[(b.turn == chess.WHITE) == a_white]
         e.send(f"position fen {fen} moves " + " ".join(m.uci() for m in b.move_stack))
-        t0 = time.time()
+        t0 = time.time(); e.info = []
         e.send(f"go wtime {int(clk[chess.WHITE]*1000)} btime {int(clk[chess.BLACK]*1000)} winc {int(inc*1000)} binc {int(inc*1000)}")
         mv = e.wait("bestmove").split()[1]
         clk[b.turn] -= time.time() - t0
+        sc = dp = None; t = e.info
+        for k in range(len(t) - 1):
+            if t[k] == 'depth': dp = int(t[k + 1])
+            if t[k] == 'cp': sc = int(t[k + 1])
+            if t[k] == 'mate': n = int(t[k + 1]); sc = 30000 - n if n > 0 else -30000 - n
+        rec.append([(b.turn == chess.WHITE) == a_white, sc, dp, round(clk[b.turn], 2)])
         if clk[b.turn] < 0: res = '0-1' if b.turn == chess.WHITE else '1-0'; why = 'time'; break
         clk[b.turn] += inc
         try: m = chess.Move.from_uci(mv)
@@ -48,7 +56,7 @@ def game(arg):
     for e in eng.values(): e.close()
     sa = {'1-0': 1, '0-1': 0, '1/2-1/2': .5}[res]
     if not a_white: sa = 1 - sa
-    return sa, why, res, gi
+    return sa, why, res, gi, {'gi': gi, 'a_white': a_white, 'fen': fen, 'moves': [m.uci() for m in b.move_stack], 'rec': rec, 'res': res, 'why': why, 'sa': sa}
 if __name__ == '__main__':
     W = D = L = 0; whys = {}
     # JOURNAL=path: append each finished game; a restarted run skips the games already in it
@@ -58,12 +66,15 @@ if __name__ == '__main__':
             t = l.split()
             if len(t) >= 2: done[int(t[0])] = (float(t[1]), t[2] if len(t) > 2 else '')
     jo = open(jf, 'a') if jf else None
+    # REC=path: append one JSON line per finished game (moves, per-move score/depth/clock of the mover)
+    ro = open(os.environ['REC'], 'a') if os.environ.get('REC') else None
     def results():
         for gi, (sa, why) in done.items(): yield sa, why, None, gi
         with Pool(conc) as p:
             for r in p.imap_unordered(game, [(i, i % 2 == 0) for i in range(2 * pairs) if i not in done]):
                 if jo: jo.write(f"{r[3]} {r[0]} {r[1].replace(' ', '_') or '-'}\n"); jo.flush()
-                yield r
+                if ro: ro.write(json.dumps(r[4]) + "\n"); ro.flush()
+                yield r[:4]
     if True:
         for k, (sa, why, res, gi) in enumerate(results()):
             if sa == 1: W += 1
