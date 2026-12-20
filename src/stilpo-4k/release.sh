@@ -3,6 +3,7 @@
 #   stilpo-4k-V-windows-x86_64{-avx2,-modern,}.exe         Windows builds (not size-limited)
 #   stilpo-4k-V-linux-4096b                                  TCEC 4K entry (launcher + LZMA payload, must be <= 4096 B)
 #   stilpo-4k-V-src-readable.cpp / -src-minified.cpp / -src.lzma   the source in its three forms
+#   stilpo-4k-V-LICENSE                                      GPL-3.0 text (must ship with every binary)
 #   stilpo-4k-V-SHA256SUMS, stilpo-4k-V-release.zip         checksums of all files, everything in one zip
 # Needs g++-mingw-w64-x86-64-posix, xz, zip.   usage: ./release.sh VERSION [outdir]   (default outdir: dist/, not committed)
 set -e
@@ -18,6 +19,7 @@ cp stilpo.cpp "$P-src-readable.cpp"
 cp stilpo.min.cpp "$P-src-minified.cpp"
 sed 1,4d stilpo4k > "$P-src.lzma"
 cp stilpo4k "$P-linux-4096b"
+cp ../../LICENSE "$P-LICENSE"
 # Windows has a 32-bit long: widen it for the timer and node counters
 sed -E 's/\blong\b/int64_t/g; s/\b([0-9]+)L\b/int64_t(\1)/g' stilpo.cpp > "$O/win-src.cpp"
 CXX=${CXX:-x86_64-w64-mingw32-g++-posix}
