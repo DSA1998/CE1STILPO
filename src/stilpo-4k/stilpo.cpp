@@ -230,7 +230,7 @@ volatile int stopped;
 int gameLen, nThreads = 1;
 long startT, hardT;
 
-long nowMs() { return chrono::steady_clock::now().time_since_epoch().count() / 1000000; }
+long nowMs() { return chrono::steady_clock::now().time_since_epoch() / 1ms; }
 
 int VAL[7] = {100, 320, 330, 500, 900};
 #ifdef DEV
