@@ -14,7 +14,7 @@
 
 ## 빌드 (Linux/WSL: g++ C++23, xz, python3 필요)
 - `src/stilpo-4k/stilpo.cpp` 가독 소스 (유일한 원본). `build.sh` → `stilpo.min.cpp`, `stilpo4k`(4K 결과물) 생성 + 실제 실행 확인(smoke).
-- 크기만 빠르게: `tools/golf/csz.sh 파일.cpp` (압축 크기; 릴리스 ≈ 이 값 + 약 87).
+- 크기만 빠르게: `tools/golf/csz.sh 파일.cpp` (압축 크기; 릴리스 ≈ 이 값 + 약 100).
 - 축소기 주의: 새 키워드/라이브러리 이름은 `minify.py` KEEP 목록에 추가해야 함. 반드시 `build.sh`의 smoke 통과 확인.
 - 현재 master: **4067B** (여유 29B).
 
