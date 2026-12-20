@@ -1,0 +1,21 @@
+--- a/src/stilpo-4k/stilpo.cpp
++++ b/src/stilpo-4k/stilpo.cpp
+@@ -283,7 +283,7 @@
+     int m[256], sc[256], n = gen(s, m, qs), legal = 0, quiets[256], nq = 0, *ct = CT[pm[ply]];
+     for (int i = 0; i < n; i++) {
+         int cap = pieceOn(s, m[i] >> 6 & 63);
+-        sc[i] = m[i] == ttm ? 1 << 30 : cap < 6 ? (1 << 20) + VAL[cap] * 8 - pieceOn(s, m[i] & 63)
++        sc[i] = m[i] == ttm ? 1 << 30 : cap < 6 ? (1 << 20) + VAL[cap] * 8 - pieceOn(s, m[i] & 63) + hist[m[i] & 4095] / 32
+               : m[i] == killer[ply] ? 1 << 19 : hist[m[i] & 4095] + ct[pieceOn(s, m[i] & 63) * 64 + (m[i] >> 6 & 63)];
+     }
+     for (int i = 0; i < n; i++) {
+@@ -322,7 +322,8 @@
+                     for (int k = 0; k < nq; k++)
+                         for (int* hh : {hist + (quiets[k] & 4095), ct + pieceOn(s, quiets[k] & 63) * 64 + (quiets[k] >> 6 & 63)})
+                             *hh += (k < nq - 1 ? -depth : depth) * depth - *hh * depth * depth / 16384;
+-                }
++                } else if (!qs)
++                    hist[mv & 4095] += depth * depth - hist[mv & 4095] * depth * depth / 16384;
+                 break;
+             }
+         }
