@@ -6,10 +6,35 @@
 - 마지막 측정: 4ku −40 ±40, ice4 −175 ±43 (이후 개선 반영 전).
 
 ## 저장소 규칙 (사용자 지정)
-- 브랜치 `master` 하나. master = 최신 개발 소스만. 바이너리는 GitHub Releases에만 (태그 `vX.Y`, 파일명 `stilpo-4k-X.Y-*`). 릴리스 업로드는 사용자가 직접.
-- 커밋: 작성자 `DSA1998 <DSA1998@users.noreply.github.com>`, 메시지 `update`, Co-Authored-By 등 AI 표기 없음.
-- 커밋 전 `git fetch` + merge (사용자가 GitHub에서 README를 직접 고침), 푸시 후 HEAD == origin/master 확인.
-- 성능이 확정되면 사용자에게 "버전 이름"(예: Stilpo 4K 1.1)을 알리고 `src/stilpo-4k/release.sh 1.1` 결과 zip을 전달.
+### GitHub와 작업 상태는 항상 같게
+- 세션 시작 시: `git fetch origin && git merge origin/master` (사용자가 GitHub에서 README 등을 직접 고침).
+- 저장소 파일을 바꿀 때마다 바로 커밋하고 푸시. 로컬에만 있는 변경을 남겨 두지 않음.
+- 푸시 후 확인: `git fetch origin` 뒤 `git rev-parse HEAD` == `git rev-parse origin/master`, `git status` 깨끗함.
+- 푸시가 거부되면 force 하지 말고 fetch, merge(사용자 수정 유지) 후 다시 푸시.
+- 커밋: 작성자 `DSA1998 <DSA1998@users.noreply.github.com>`, 메시지 `update`, Co-Authored-By 등 AI 표기 없음. 브랜치는 `master` 하나.
+- 실험용 임시 파일(변형 소스, 바이너리, 대국 로그)은 저장소 밖에 둠. 결과는 `tools/ROADMAP.md` 11장 표에 기록해 커밋.
+
+### 릴리스는 사용자가 올림
+- 바이너리는 GitHub Releases에만 둠. 저장소(master)에는 바이너리 릴리스 파일을 커밋하지 않음 (`src/stilpo-4k/stilpo4k` 4K 결과물만 예외).
+- 성능이 확정되면: 사용자에게 버전 이름(예: "Stilpo 4K 1.1")을 알리고, `src/stilpo-4k/release.sh 1.1` 로 만든 `dist/stilpo-4k-1.1/` 의 zip을 전달. 태그(`v1.1`)와 Releases 업로드는 사용자가 직접 함. README의 버전 표는 그때 함께 갱신.
+
+### 메인 파일 트리 (이 구조 유지)
+```
+CLAUDE.md                 인수인계 / 작업 규칙 (이 파일)
+README.md                 소개, 버전 표, 다운로드 안내 (사용자가 직접 수정하기도 함, 덮어쓰지 말 것)
+src/stilpo-4k/            현재 개발 대상 (4K)
+  stilpo.cpp              가독 소스: 유일한 원본, 직접 수정하는 파일
+  minify.py, names.txt    축소기와 변수 이름 표
+  launcher.sh, build.sh   4K 런처, 빌드(+ smoke 확인)
+  release.sh              릴리스 묶음 생성 (dist/ 는 .gitignore)
+  stilpo.min.cpp, stilpo4k  빌드 결과 (stilpo.cpp 바꿀 때마다 build.sh 로 다시 만들어 같이 커밋)
+src/stilpo-2k/            끝난 2KB 버전 (수정하지 않음)
+tools/                    대국·튜닝·축약 도구, ROADMAP.md(계획·근거·결과 기록), experiments/(대기 중 패치)
+dataset/                  튜닝 데이터, 아카이브 (큰 파일, 필요할 때만 손댐)
+```
+- 새 파일은 위 분류에 맞는 폴더에만 추가. 루트에는 CLAUDE.md, README.md, .gitignore 외에 두지 않음.
+
+### 기타
 - 보고는 한국어로 짧게.
 
 ## 빌드 (Linux/WSL: g++ C++23, xz, python3 필요)
