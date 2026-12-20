@@ -5,7 +5,7 @@ using namespace std;
 using U = uint64_t;
 
 // ---------------------------------------------------------------- bitboards
-const U FA = 0x0101010101010101ULL, FH = FA << 7;
+const U FA = 0x0101010101010101, FH = FA << 7;
 int DS[8] = {8, -8, 1, -1, 9, 7, -7, -9};
 U DM[8] = {~0ULL, ~0ULL, ~FA, ~FH, ~FA, ~FH, ~FA, ~FH};
 
@@ -185,7 +185,7 @@ int evaluate(Pos& s) {
                     ADD(101 + pt, popcount(a & ~us & ~thAtt));
                     ADD(120 + pt, popcount(a & kz));
                     ka += !!(a & kz);
-                    if (pt == 2) ADD(134, popcount(myp & (r + f & 1 ? ~0x55AA55AA55AA55AA : 0x55AA55AA55AA55AA)));
+                    if (pt == 2) ADD(134, popcount(myp & (0x55AA55AA55AA55AA ^ -(r + f & 1))));
                     ADD(133, popcount(a & them & (t.p[4] | (pt < 3) * t.p[3])));
                     ADD(thp & file ? 119 : 118, pt == 3 && !(myp & file));
                 } else {
