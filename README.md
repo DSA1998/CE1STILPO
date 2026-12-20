@@ -18,11 +18,10 @@ Pre-built binaries of **Stilpo 4K** are available on the [Releases](../../releas
 
 ```
 Project Structure
-
-• src/stilpo-2k/: 2 KB variant (stilpo.cpp [2,044 B], stilpo-readable.cpp).
-• src/stilpo-4k/: 4 KB variant (stilpo.cpp, stilpo.min.cpp, stilpo4k [4,096 B], build scripts).
-• tools/: Utilities for matches, SPSA/Texel tuning, and 4 KB packing (tools/README.md).
-• dataset/: Datasets and scripts for tuning and testing (dataset/README.md).
+• src/stilpo-2k/: 2 KB variant (stilpo.cpp [2,044 B], stilpo-readable.cpp)
+• src/stilpo-4k/: 4 KB variant (stilpo.cpp, stilpo.min.cpp, stilpo4k [4,096 B], build scripts)
+• tools/: Utilities for matches, SPSA/Texel tuning, and 4 KB packing (tools/README.md)
+• dataset/: Datasets and scripts for tuning and testing (dataset/README.md)
 ```
 
 ## build
@@ -44,4 +43,4 @@ src/stilpo-4k/release.sh 1.0
 stilpo-2k/stilpo.cpp contains unprintable bytes in its strings so compile the file as-is.
 
 
-(supported by OPUS5.5)
+<sub>(supported by Claude)
