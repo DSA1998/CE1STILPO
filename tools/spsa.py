@@ -19,7 +19,7 @@ def pair(arg):
     for aw in (True, False):
         M.A = eng; M.B = eng
         M.OPTS = {True: opts(vp), False: opts(vm)}
-        sa, why, res, _ = M.game((gi * 2 + (0 if aw else 1), aw))
+        sa = M.game((gi * 2 + (0 if aw else 1), aw))[0]
         s += sa
     return s - 1, arg
 if __name__ == '__main__':
