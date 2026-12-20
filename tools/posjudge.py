@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Same position, same side to move, several engines (rules: ROADMAP a4).
-collect: posjudge.py collect out.jsonl N conc rec.jsonl [...]   (engines from env ENGINES="name=cmd@seconds;...")
+collect: posjudge.py collect out.jsonl N conc rec.jsonl [...]   (engines from env ENGINES="name=cmd@clock_seconds;...")
 fit:     posjudge.py fit out.jsonl A_name judge_name [...]      (regress A on each judge + features, side-to-move view)"""
 import sys, os, json, random, subprocess, shlex
 from multiprocessing import Pool
@@ -36,7 +36,8 @@ def work(fens):
     for f in fens:
         r = {'fen': f}
         for name, e, t in es:
-            e.send(f"position fen {f}"); e.send(f"go movetime {int(t * 1000)}"); r[name] = e.wait("bestmove")
+            # same clock for every engine (ice4/4ku have no movetime): each one's own time management picks the time
+            e.send(f"position fen {f}"); e.send(f"go wtime {int(t * 1000)} btime {int(t * 1000)}"); r[name] = e.wait("bestmove")
         out.append(r)
     for _, e, _ in es:
         try: e.send("quit"); e.p.wait(timeout=2)
