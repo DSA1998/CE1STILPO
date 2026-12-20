@@ -5,7 +5,7 @@ C++23, Code Golf
 | Edition | Size Limit | Opponent | Status |
 | :--- | :--- | :--- | :--- |
 | **Stilpo 2K** | 2,048 bytes | Micro-Max 4.8 | Avg. +58.5 Elo (95% CI: -39.2 to +166.5) |
-| **Stilpo 4K** | TCEC 4K rules: LZMA (`xz .lzma`, LZMA1) → 4,096 bytes | ice4, 4ku | Improving (4,067 bytes) |
+| **Stilpo 4K** | TCEC 4K rules: LZMA (`xz .lzma`, LZMA1) → 4,096 bytes | ice4, 4ku | Improving  |
 
 
 ## Version
