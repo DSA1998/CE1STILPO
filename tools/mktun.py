@@ -3,7 +3,6 @@
 import re, sys
 s = open(sys.argv[1]).read()
 R = [(r'depth < (6) && ev - (45) \* depth', 'depth < tp[17] && ev - tp[0] * depth', (17, 0)),
-     (r'ev \+ (233) \* depth < alpha', 'ev + tp[1] * depth < alpha', (1,)),
      (r'depth - (6) - depth / 5 - min\(\(ev - beta\) / (220), 3\)', 'depth - tp[2] - depth / 5 - min((ev - beta) / tp[3], 3)', (2, 3)),
      (r'ev \+ (103) \* depth \+ VAL\[cap\] < alpha', 'ev + tp[4] * depth + VAL[cap] < alpha', (4,)),
      (r'ev \+ VAL\[cap\] \+ (166) < alpha', 'ev + VAL[cap] + tp[5] < alpha', (5,)),
@@ -17,7 +16,7 @@ R = [(r'depth < (6) && ev - (45) \* depth', 'depth < tp[17] && ev - tp[0] * dept
      (r'hardT = t / (4) \+ inc, mt = t / (36) \+ inc / 2', 'hardT = t / tp[16] + inc, mt = t / tp[15] + inc / 2', (16, 15))]
 tp = [0] * 18
 for pat, rep, idx in R:
-    m = list(re.finditer(pat, s)); assert len(m) == 1, pat
+    m = list(re.finditer(pat, s)); assert len(m) == 1, pat  # razor (tp[1]) was removed 12-20; its option is now inert
     for k, g in zip(idx, m[0].groups()): tp[k] = int(g)
     s = s[:m[0].start()] + rep + s[m[0].end():]
 N = '"rfp","razor","nmpb","nmpd","fut","qsd","lmp","lmrb","lmrm","lmrh","lmrc","lmrk","asp","chc","chd","tsoft","thard","rfpd"'

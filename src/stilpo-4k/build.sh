@@ -22,3 +22,5 @@ cat launcher.sh payload.lzma > $OUT
 chmod +x $OUT
 rm payload.lzma
 echo "minified $(wc -c < stilpo.min.cpp)  release $(wc -c < $OUT) bytes"
+# smoke test: the 4K launcher itself must compile and answer with a move
+printf 'uci\nposition startpos moves e2e4\ngo wtime 1000 btime 1000\n' | (cat; sleep 8) | timeout 60 ./$OUT 2>/dev/null | grep -q "^bestmove [a-h][1-8][a-h][1-8]" && echo "smoke OK" || { echo "SMOKE TEST FAILED: $OUT does not compile or play"; exit 1; }

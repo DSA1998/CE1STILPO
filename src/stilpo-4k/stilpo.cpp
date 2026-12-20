@@ -270,7 +270,6 @@ int search(Pos& s, int alpha, int beta, int depth, int ply, int nul) {
         best = ev;
     } else if (!pv && !chk) {
         if (depth < 6 && ev - 45 * depth >= beta) return ev;
-        if (depth < 8 && ev + 233 * depth < alpha) qs = 1, depth = 0, best = ev;
         if (nul && depth > 2 && ev >= beta && (s.c[0] & ~s.p[0] & ~s.p[5])) {
             Pos n = s;
             flip(n);

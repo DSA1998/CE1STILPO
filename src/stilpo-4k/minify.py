@@ -28,7 +28,7 @@ std bits stdc include define main thread_local volatile jthread __builtin_prefet
 abs swap max min clamp log fill memset popcount countr_zero countl_zero byteswap max_element getline istream istringstream string cout cin endl isdigit islower tolower
 __builtin_ia32_pext_di _pext_u64 chrono duration_cast milliseconds steady_clock now time_since_epoch count vector begin end find npos function uint64_t int16_t uint8_t
 '''.split())
-tok_re = re.compile(r'''(?P<pp>\#[^\n]*)|(?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<id>[A-Za-z_]\w*)|(?P<num>0[xX][0-9a-fA-F]+[uUlL]*|\d+\.?\d*(?:[eE][-+]?\d+)?[uUlL]*)|(?P<op>::|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^!~<>=?:;,.(){}\[\]])|(?P<ws>\s+)''')
+tok_re = re.compile(r'''(?P<pp>\#[^\n]*)|(?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<id>[A-Za-z_]\w*)|(?P<num>0[xX][0-9a-fA-F]+[uUlL]*|\d+\.?\d*(?:[eE][-+]?\d+)?(?:ms\b|[uUlL]*))|(?P<op>::|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^!~<>=?:;,.(){}\[\]])|(?P<ws>\s+)''')
 toks = []
 pos = 0
 while pos < len(src):
