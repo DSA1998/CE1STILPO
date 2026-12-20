@@ -74,8 +74,11 @@ def main():
         wi = np.round(w).astype(int)
         txt = ', '.join(f"S({wi[i]}, {wi[i+NP]})" for i in range(NP))
         open(outp, 'w', newline='\n').write(s.replace('{' + body + '};', '{' + txt + '};'))
-    print('start loss', loss(w, K, T), flush=True)
+    E0 = A @ w; mk = np.abs(Y) < 600
+    print('start loss', loss(w, K, T), 'corr %.4f' % np.corrcoef(E0[mk], Y[mk])[0, 1], flush=True)  # corr: scale-free ordering quality
     mask = np.ones_like(w); mask[5] = mask[5 + NP] = 0
+    fb = int(os.environ.get('FREEZE_BELOW', '0'))  # FREEZE_BELOW=n: keep P[0..n-1] fixed, fit only the later (new) terms
+    mask[:fb] = 0; mask[NP:NP + fb] = 0
     m = np.zeros_like(w); v = np.zeros_like(w); lr = 1.0; prev = 1e9; t0 = time.time()
     for it in range(iters):
         p = 1 / (1 + np.exp(-K * (A @ w)))
