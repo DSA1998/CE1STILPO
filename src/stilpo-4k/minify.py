@@ -17,8 +17,9 @@ if pm:
         q = max(-127, min(127, q))
         while (q & 255) in (0, 10, 13, 34, 92, 63): q += 1 if q < 0 else -1
         bs.append(chr(q & 255))
+    bs = bs[0::2] + bs[1::2]  # all mg bytes, then all eg bytes: compresses 5 B better than interleaved pairs
     src = src.replace(pm.group(0), 'int P[%d];' % n)
-    src = src.replace('int main() {', 'int main() {\n    for (int i = 0; i < %d; i++) P[i] = (PD[2 * i] + PD[2 * i + 1] * 65536) * (i < 6 ? 9 : i < 102 ? 4 : 2);' % n, 1)
+    src = src.replace('int main() {', 'int main() {\n    for (int i = 0; i < %d; i++) P[i] = (PD[i] + PD[i + %d] * 65536) * (i < 6 ? 9 : i < 102 ? 4 : 2);' % (n, n), 1)
     src = re.sub(r'#define S\(a, b\)[^\n]*\n', '', src)
     src = src.replace('int P[%d];' % n, 'int P[%d];\nconst char* PD = "%s";' % (n, ''.join(bs).replace('\\', '\\\\')), 1)
 src = re.sub(r'//[^\n]*', '', src)

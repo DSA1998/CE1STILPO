@@ -29,8 +29,6 @@ U knight(U b) {
     return a << 16 | a >> 16 | c << 8 | c >> 8;
 }
 
-U pawnAtt(U b) { return adj(b) << 8; }
-U pawnDn(U b) { return adj(b) >> 8; }
 
 U attacks(int pt, int sq, U occ) {
     return pt == 1 ? knight(1ULL << sq)
@@ -61,7 +59,7 @@ int pieceOn(Pos& s, int sq) {
 }
 
 bool attacked(Pos& s, int sq) {
-    U t = s.c[1], a = pawnAtt(1ULL << sq) & s.p[0];
+    U t = s.c[1], a = adj(1ULL << sq) << 8 & s.p[0];
     for (int pt = 1; pt < 6; pt++) a |= attacks(pt, sq, s.c[0] | t) & s.p[pt];
     return a & t;
 }
@@ -82,7 +80,7 @@ int gen(Pos& s, int* m, bool caps) {
         }
     };
     U one = pw << 8 & ~occ;
-    addPawn(one & (caps ? 0xFF00000000000000 : ~0ULL), 8);
+    addPawn(one & ~0ULL << caps * 56, 8);
     if (!caps) addPawn((one & 0xFF0000) << 8 & ~occ, 16);
     addPawn(pw << 9 & ~FA & (them | s.ep), 9);
     addPawn(pw << 7 & ~FH & (them | s.ep), 7);
@@ -156,12 +154,12 @@ int evaluate(Pos& s) {
     for (int side = 0; side < 2; side++) {
         int ks = countr_zero(t.p[5] & t.c[0]), ek = countr_zero(t.p[5] & t.c[1]);
         U us = t.c[0], them = t.c[1], occ = us | them, myp = t.p[0] & us, thp = t.p[0] & them;
-        U thAtt = pawnDn(thp), kz = KT[ek];
+        U thAtt = adj(thp) >> 8, kz = KT[ek];
         int ka = 0;
         ADD(135, popcount(0x3C3C3C00 & ~thAtt & ~myp));
         ADD(117, popcount(t.p[2] & us) > 1);
         ADD(129, popcount(myp & adj(myp)));
-        ADD(116, popcount(myp & pawnAtt(myp)));
+        ADD(116, popcount(myp & adj(myp) << 8));
         ADD(side ? 131 : 126, popcount(thAtt & us & ~myp));
                 for (int pt = 0; pt < 6; pt++)
             for (U b = t.p[pt] & us; b; b &= b - 1) {
@@ -190,8 +188,7 @@ int evaluate(Pos& s) {
                     ADD(thp & file ? 119 : 118, pt == 3 && !(myp & file));
                 } else {
                     U m = 0x10100ULL << sq;
-                    m |= adj(m);
-                    ADD(120, popcount(myp & m));
+                    ADD(120, popcount(myp & (m | adj(m))));
                     ADD(130, !(myp & file));
                 }
             }
@@ -291,7 +288,7 @@ int search(Pos& s, int alpha, int beta, int depth, int ply, int nul) {
         swap(sc[i], sc[j]);
         int mv = m[i], cap = pieceOn(s, mv >> 6 & 63), quiet = cap > 5 && !(mv >> 12);
         if (!qs && !pv && !chk && legal && depth < 8 && ev + 103 * depth + VAL[cap] < alpha) break;
-        if (qs && !(mv >> 12) && (ev + VAL[cap] + 166 < alpha || VAL[cap] < VAL[pieceOn(s, mv & 63)] && pawnDn(s.p[0] & s.c[1]) >> (mv >> 6 & 63) & 1)) continue;
+        if (qs && !(mv >> 12) && (ev + VAL[cap] + 166 < alpha || VAL[cap] < VAL[pieceOn(s, mv & 63)] && adj(s.p[0] & s.c[1]) >> 8 >> (mv >> 6 & 63) & 1)) continue;
         if (!pv && !chk && quiet && best > -MATE + 500 && legal > 6 + depth * depth) break;
         Pos c = s;
         if (!make(c, mv)) continue;
@@ -381,7 +378,7 @@ int go(Pos& s, long soft) {
 // ---------------------------------------------------------------- UCI
 int main() {
     for (int q = 0; q < 64; q++)
-        for (int d = 0; d < 8; d++) KT[q] |= sh(1ULL << q, DS[d]) & DM[d];
+        KT[q] = attacks(4, q, ~0ULL);
     Pos pos;
     string line, tok;
     while (getline(cin, line)) {
@@ -399,7 +396,6 @@ int main() {
             pos = Pos();
             gameLen = 0;
             in >> tok;
-            {
                 istringstream sp("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0");
                 istream& fs = tok == "fen" ? in : sp;
                 string fen, side, cas, ep;
@@ -412,7 +408,6 @@ int main() {
                     if (ch > 64) pos.cr |= 1ULL << (ch > 90) * 56 + ch % 4 / 3 * 7;
                 if (ep[1]) pos.ep = 1ULL << ep[0] + 8 * ep[1] - 489;
                 if (side == "b") flip(pos);
-            }
             while (in >> tok)
                 if (tok != "moves") {
                     int m[256], n = gen(pos, m, 0);
@@ -429,7 +424,7 @@ int main() {
                 long v;
                 in >> v;
                 if (tok[0] == "wb"[pos.fl]) tok[1] == 't' ? t = v : inc = v;
-                if (tok == "movetime") mt = v;
+                if (tok[4] == 't') mt = v;
 #ifdef DEV
                 if (tok == "nodes") maxNodes = v, mt = 1e9;
 #endif
