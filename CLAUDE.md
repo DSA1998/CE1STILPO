@@ -23,7 +23,7 @@
 - 대국: `SPRT=0,15 JOURNAL=x.j python3 tools/match.py e_A e_B 200 15 0.15 <동시대국수> <오프닝시작번호>` (200쌍=400판; SPRT 통과 시 조기 종료; JOURNAL로 중단 후 재개).
   - 제거(바이트 확보) 시험은 `SPRT=-15,0`. SMP 시험은 `OPT_A="setoption name Threads value 3"` 등.
 - 400판 = ±23 Elo 정도 → 15 Elo 미만은 판별 불가.
-- 동작 보존 축약 확인: `-DDEV` 빌드로 `tools/../dg/bench.uci` 같은 고정 노드(`go nodes N`) 검색 출력 해시가 같아야 함.
+- 동작 보존 축약 확인: `-DDEV` 빌드로 `tools/bench.uci` (고정 노드 `go nodes`) 출력의 bestmove/info nodes 해시가 변경 전후 같아야 함. 예: `(cat tools/bench.uci; echo quit) | ./d_X | grep -E "bestmove|info nodes" | md5sum`.
 - SPSA: `tools/mktun.py stilpo.cpp tun.cpp` → 컴파일 → `tools/spsa.py e_tun tools/spsa4_params.json 1600 8 0.08 4 state.json`.
 
 ## 다음 할 일 (우선순위)
@@ -35,3 +35,4 @@
 
 ## 엔진 구조 요약
 비트보드(수 둘 때마다 보드 뒤집기), Kogge-Stone 슬라이더, PVS+aspiration, IIR, RFP, NMP, futility, LMP, killer/history/1수 연속 히스토리, 보정 히스토리 2종(재료+폰; 폰 쪽 제거 시 −47), TT에 정적평가 캐시, log LMR(+늦은 잡는 수 1수 감소), 평가 137개 파라미터(Texel 튜닝, 문자열에 압축 저장). SMP: thread_local 탐색 상태 + 공유 TT, `Threads` 옵션 1~999.
+- 일부 옛 도구(suite2.py, tune6.py)는 클라우드 임시 경로가 하드코딩돼 있음: 쓰기 전에 경로 수정.
