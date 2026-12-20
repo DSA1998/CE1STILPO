@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Attribute A's eval disagreement with the opponent (judge) to simple features (rules: ROADMAP a2).
-usage: evalattr.py rec.jsonl [more.jsonl ...]   (one regression per file = per judge)
+usage: [STATIC=trace_build] evalattr.py rec.jsonl [more.jsonl ...]   (one regression per file = per judge)
 Pairs: S_i = A's score at its move i, J_{i+1} = judge's score of the position after that move (A's side).
 Model: S = a*J + sum b_k f_k + c ; features are A-minus-opponent differences of the position after A's move."""
-import sys, json, math, chess
+import sys, os, json, math, chess
 
 VAL = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
 FEAT = ['material', 'passed', 'isolated', 'doubled', 'bishop_pair', 'shelter', 'mobility', 'phase']
@@ -25,6 +25,22 @@ def side_feats(b, c):
     mat = sum(v * len(b.pieces(p, c)) for p, v in VAL.items())
     return [mat, passed, isolated, doubled, int(len(b.pieces(chess.BISHOP, c)) >= 2), shelter, mob]
 
+def static_evals(fens, trace_bin, src):
+    """A's static eval (side to move's view) of each fen, rebuilt from a -DTRACE build's `trace` line and the P table."""
+    import re, subprocess
+    a = re.search(r'int P\[137\] = \{(.*?)\};', open(src).read(), re.S).group(1)
+    P = [(int(m), int(e)) for m, e in re.findall(r'S\((-?\d+), (-?\d+)\)', a)]
+    inp = ''.join(f"position fen {f}\ntrace\n" for f in fens) + "quit\n"
+    out = subprocess.run([trace_bin], input=inp, capture_output=True, text=True).stdout.split('\n')
+    lines = [l.split() for l in out if l and l[0].isdigit()]
+    assert len(lines) == len(fens), (len(lines), len(fens))
+    res = []
+    for t in lines:
+        ph = int(t[0]); tr = dict((int(k), float(v)) for k, v in (x.split(':') for x in t[1:]))
+        mg = sum(P[i][0] * v for i, v in tr.items() if i < 137); eg = sum(P[i][1] * v for i, v in tr.items() if i < 137)
+        res.append((mg * ph + eg * tr.get(137, 1) * (24 - ph)) / 24)
+    return res
+
 def rows(path):
     for l in open(path):
         g = json.loads(l); b = chess.Board(g['fen']); rec = g['rec']
@@ -36,7 +52,7 @@ def rows(path):
             if abs(S) >= 600 or abs(J) >= 600 or b.is_game_over(): continue
             fa, fo = side_feats(b, a), side_feats(b, not a)
             npm = sum(v * len(b.pieces(p, c)) for p, v in VAL.items() if p != chess.PAWN for c in (chess.WHITE, chess.BLACK))
-            yield S, [J] + [x - y for x, y in zip(fa, fo)] + [npm, 1.0]
+            yield S, [J] + [x - y for x, y in zip(fa, fo)] + [npm, 1.0], b.fen()
 
 def ols(Y, X):
     p = len(X[0]); A = [[sum(x[i] * x[j] for x in X) for j in range(p)] for i in range(p)]
@@ -57,6 +73,12 @@ def ols(Y, X):
 def main(paths):
     for path in paths:
         R = list(rows(path)); Y = [r[0] for r in R]; X = [r[1] for r in R]
+        if os.environ.get('STATIC'):  # STATIC=trace_binary: use A's static eval instead of its search score (ROADMAP a3)
+            src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'stilpo-4k', 'stilpo.cpp')
+            E = [-e for e in static_evals([r[2] for r in R], os.environ['STATIC'], src)]  # opponent to move -> A's side
+            keep = [i for i, e in enumerate(E) if abs(e) < 600]
+            Y = [E[i] for i in keep]; X = [X[i] for i in keep]
+            print(f"   (static eval, {len(keep)}/{len(E)} kept)")
         b0, _, r0 = ols(Y, [[x[0], 1.0] for x in X])
         b, se, r1 = ols(Y, X)
         print(f"== {path}: n={len(Y)}  base R2 {r0:.4f} (a={b0[0]:.3f})  full R2 {r1:.4f}  dR2 {r1 - r0:.4f}")
