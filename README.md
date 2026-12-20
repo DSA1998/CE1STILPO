@@ -1,6 +1,6 @@
 # Stilpo
 
-C++23, Code Golf.
+C++23, Code Golf
 
 | Edition | Size Limit | Opponent | Status |
 | :--- | :--- | :--- | :--- |
