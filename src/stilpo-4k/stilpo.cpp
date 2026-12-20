@@ -1,5 +1,6 @@
 // Stilpo 4K - readable source. The 4096-byte release is produced by build.sh
 // (minify -> lzma -> self-extracting launcher), following the TCEC 4K rules.
+// Copyright (c) 2026 DSA1998. Licensed under the GNU General Public License v3.0 or later (see LICENSE).
 #include <bits/stdc++.h>
 using namespace std;
 using U = uint64_t;
