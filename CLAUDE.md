@@ -52,7 +52,8 @@ dataset/                  튜닝 데이터, 아카이브 (큰 파일, 필요할 
 - SPSA: `tools/mktun.py stilpo.cpp tun.cpp` → 컴파일 → `tools/spsa.py e_tun tools/spsa4_params.json 1600 8 0.08 4 state.json`.
 
 ## 다음 할 일 (우선순위)
-1. `tools/experiments/cho2.patch` (잡는 수 히스토리 정렬, +17B). 같은 원리의 55B 버전이 **+39 ±25 (SPRT 통과)** → cho2로 재확인 후 채택.
+0. (12-20) cho2 −79 ±43, cho3 +7 ±25로 잡는 수 히스토리 계열 보류. ucl까지 3회 연속 기각 → 먼저 ice4·4ku 상대로 진 판을 분류하는 분석(코드 변경 없음)부터. 근거는 ROADMAP 1장.
+1. ~~cho2.patch~~ 기각 (ROADMAP b35, b36).
 2. `fu.patch` (follow-up 히스토리, +24B), `hdv.patch` (보조 스레드별 LMR 기본값 다양화, 3T 대 3T로 시험) — 미측정. (ucl.patch는 200판 −16 ±34로 기각.)
 3. 1T 손실 회복: Kogge-Stone 전환으로 nps −14% → 탐색·시간 상수 SPSA 재튜닝.
 4. 바이트가 생기면: 자식 노드 TT 프리페치(+3.7% 속도, 27B), 퀸 공격 중복 제거(+3%, 23B).
