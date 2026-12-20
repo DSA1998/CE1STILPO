@@ -53,6 +53,8 @@ dataset/                  튜닝 데이터, 아카이브 (큰 파일, 필요할 
 
 ## 다음 할 일 (우선순위)
 0. (12-20) cho2 −79 ±43, cho3 +7 ±25로 잡는 수 히스토리 계열 보류. ucl까지 3회 연속 기각 → 먼저 ice4·4ku 상대로 진 판을 분류하는 분석(코드 변경 없음)부터. 근거는 ROADMAP 1장.
+   - a1(분류): 진 판 58%(ice4)/74%(4ku)가 "완만·봄" → 평가 쪽. a2: 통과 폰·기동력·국면 단계 과대평가 신호가 있으나 선택 편향과 구분 안 됨. a3: 설계 실패(무효). **다음: a4 재설계(ROADMAP a3 결과 아래 조건)**. 기록 대국 데이터는 GCP gomo-a `~/exp/a1/*.jsonl`(저장소 밖).
+   - GCP: gomo-a(t2d-standard-16, 스팟, us-central1-a), IAP SSH(`--tunnel-through-iap --ssh-flag="-T"`). 상대 엔진은 `~/opp/ice4/ice4-ob`, `~/opp/4ku/4ku`에 빌드해 둠.
 1. ~~cho2.patch~~ 기각 (ROADMAP b35, b36).
 2. `fu.patch` (follow-up 히스토리, +24B), `hdv.patch` (보조 스레드별 LMR 기본값 다양화, 3T 대 3T로 시험) — 미측정. (ucl.patch는 200판 −16 ±34로 기각.)
 3. 1T 손실 회복: Kogge-Stone 전환으로 nps −14% → 탐색·시간 상수 SPSA 재튜닝.
