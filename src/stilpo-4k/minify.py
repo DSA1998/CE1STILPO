@@ -4,7 +4,16 @@
 import re, sys, collections
 src = open(sys.argv[1], encoding="latin1").read()
 # resolve #ifdef ... #endif blocks (see docstring)
-src = re.sub(r'#ifdef \w+\n(.*?)#endif\n', lambda m: m.group(1).split('#else\n')[1] if '#else\n' in m.group(1) else '', src, flags=re.S)
+out, st = [], []  # st: (parent active, this branch active); nesting allowed
+for ln in src.split('\n'):
+    k = ln.strip().split(' ')[0]
+    on = all(a for _, a in st)
+    if k == '#ifdef': st.append((on, False))
+    elif k == '#else': st[-1] = (st[-1][0], st[-1][0])
+    elif k == '#endif': st.pop()
+    elif on: out.append(ln)
+assert not st
+src = '\n'.join(out)
 # pack the eval parameter table into a raw byte string decoded at startup
 pm = re.search(r'int P\[(\d+)\] = \{(.*?)\};', src, re.S)
 if pm:
