@@ -21,11 +21,12 @@ cp stilpo.min.cpp "$P-src-minified.cpp"
 sed 1,4d stilpo4k > "$P-src.lzma"
 cp stilpo4k "$P-linux-4096b"
 cp ../../LICENSE "$O/LICENSE.txt"
+# Windows builds use the full UCI front end (-DOB: FEN, Threads); the 4K entry uses the TCEC one
 # Windows has a 32-bit long: widen it for the timer and node counters
 sed -E 's/\blong\b/int64_t/g; s/\b([0-9]+)L\b/int64_t(\1)/g' stilpo.cpp > "$O/win-src.cpp"
 CXX=${CXX:-x86_64-w64-mingw32-g++-posix}
 build() {
-    $CXX -std=c++23 -O3 -flto -static -s -w $2 "$O/win-src.cpp" -o "$P-windows-$1.exe"
+    $CXX -std=c++23 -O3 -flto -static -s -w -DOB $2 "$O/win-src.cpp" -o "$P-windows-$1.exe"
 }
 build x86_64-avx2 "-march=x86-64-v3"     # AVX2: Intel Haswell+, AMD Zen 1+
 build x86_64-modern "-march=x86-64-v2"   # older CPUs with POPCNT

@@ -3,6 +3,9 @@
 // Copyright (c) 2026 DSA1998. Licensed under the GNU General Public License v3.0 or later (see LICENSE).
 #include <bits/stdc++.h>
 using namespace std;
+#ifdef DEV
+#define OB
+#endif
 using U = uint64_t;
 
 // ---------------------------------------------------------------- bitboards
@@ -225,7 +228,12 @@ TTE tt[TTN];
 thread_local int CH[32768], hist[4096], CT[384][384], pm[130], killer[128], rootBest;
 thread_local U H[1100], nodes;
 volatile int stopped;
-int gameLen, nThreads = 1;
+int gameLen, nThreads =
+#ifdef OB
+    1;
+#else
+    thread::hardware_concurrency();
+#endif
 long startT, hardT;
 
 long nowMs() { return chrono::steady_clock::now().time_since_epoch() / 1ms; }
@@ -385,41 +393,53 @@ int main() {
     while (getline(cin, line)) {
         istringstream in(line);
         in >> tok;
+        // Two front ends. OB (test builds, Windows release exes): full UCI with FEN, Threads, movetime.
+        // Default (the 4K TCEC entry, as in ice4's and c4ke's TCEC builds): only "position startpos moves ..."
+        // and "go wtime btime winc binc"; threads = hardware threads. Moves are parsed directly in both
+        // (checked identical to legal-move matching on 300 random games, ROADMAP G.2).
         if (tok == "uci")
-            cout << "id name Stilpo\noption name Threads type spin default 1 min 1 max 999\nuciok" << endl;
+            cout <<
+#ifdef OB
+                "id name Stilpo\noption name Threads type spin default 1 min 1 max 999\n"
+#endif
+                "uciok" << endl;
+#ifdef OB
         else if (tok == "setoption") {
             in >> tok >> tok;
             if (tok[0] == 'T') in >> tok >> nThreads;
         }
+#endif
         else if (tok == "isready")
             cout << "readyok" << endl;
         else if (tok == "position") {
-            pos = Pos();
             gameLen = 0;
             in >> tok;
-                istringstream sp("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0");
-                istream& fs = tok == "fen" ? in : sp;
-                string fen, side, cas, ep;
-                fs >> fen >> side >> cas >> ep >> pos.fifty >> tok;
-                int sq = 56;
-                for (char ch : fen)
-                    if (ch < 58) sq += ch < 48 ? -16 : ch - 48;
-                    else pos.c[ch > 90] |= 1ULL << sq, pos.p[string("pnbrqk").find(ch | 32)] |= 1ULL << sq++;
-                for (char ch : cas)
-                    if (ch > 64) pos.cr |= 1ULL << (ch > 90) * 56 + ch % 4 / 3 * 7;
-                if (ep[1]) pos.ep = 1ULL << ep[0] + 8 * ep[1] - 489;
-                if (side == "b") flip(pos);
-            while (in >> tok)
-                if (tok != "moves") {
-                    int m[256], n = gen(pos, m, 0);
-                    for (int i = 0; i < n; i++)
-                        if (mvStr(m[i], pos.fl) == tok) {
-                            H[gameLen++] = hashPos(pos);
-                            make(pos, m[i]);
-                            break;
-                        }
-                }
+#ifdef OB
+            pos = Pos();
+            istringstream sp("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0");
+            istream& fs = tok == "fen" ? in : sp;
+            string fen, side, cas, ep;
+            fs >> fen >> side >> cas >> ep >> pos.fifty >> tok;
+            int sq = 56;
+            for (char ch : fen)
+                if (ch < 58) sq += ch < 48 ? -16 : ch - 48;
+                else pos.c[ch > 90] |= 1ULL << sq, pos.p[string("pnbrqk").find(ch | 32)] |= 1ULL << sq++;
+            for (char ch : cas)
+                if (ch > 64) pos.cr |= 1ULL << (ch > 90) * 56 + ch % 4 / 3 * 7;
+            if (ep[1]) pos.ep = 1ULL << ep[0] + 8 * ep[1] - 489;
+            if (side == "b") flip(pos);
+#else
+            pos = Pos{{65535, 65535ULL << 48}, {}, 0, 0x8100000000000081};
+            U b[] = {0xFF00, 66, 36, 129, 8, 16};
+            for (int i = 0; i < 6; i++) pos.p[i] = b[i] | byteswap(b[i]);
+#endif
+            in >> tok;  // "moves"
+            while (in >> tok) {
+                H[gameLen++] = hashPos(pos);
+                make(pos, (tok[0] + tok[1] * 8 - 489 ^ pos.fl * 56) | (tok[2] + tok[3] * 8 - 489 ^ pos.fl * 56) << 6 | int(string("nbrq").find(tok[4]) + 1) << 12);
+            }
         } else if (tok == "go") {
+#ifdef OB
             long t = 1e9, inc = 0, mt = 0;
             while (in >> tok) {
                 long v;
@@ -435,6 +455,12 @@ int main() {
             else
                 hardT = t / 4 + inc, mt = t / 36 + inc / 2;
             hardT = max(hardT, 1L);
+#else
+            long t[4];
+            for (long& v : t) in >> tok >> v;
+            hardT = max(t[pos.fl] / 4 + t[pos.fl + 2], 1L);
+            long mt = t[pos.fl] / 36 + t[pos.fl + 2] / 2;
+#endif
             int b = go(pos, mt);
             cout << "bestmove " << mvStr(b, pos.fl) << endl;
         }
