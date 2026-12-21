@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 """Attribute A's eval disagreement with the opponent (judge) to simple features (rules: ROADMAP a2).
 usage: [STATIC=trace_build] evalattr.py rec.jsonl [more.jsonl ...]   (one regression per file = per judge)
 Pairs: S_i = A's score at its move i, J_{i+1} = judge's score of the position after that move (A's side).

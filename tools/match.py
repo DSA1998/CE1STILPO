@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 import os
 #!/usr/bin/env python3
 """UCI vs UCI match. usage: match.py A B pairs [base inc conc offset]  (A,B: engine command lines)"""

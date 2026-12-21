@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 import sys, subprocess
 from multiprocessing import Pool
 D=int(sys.argv[3])

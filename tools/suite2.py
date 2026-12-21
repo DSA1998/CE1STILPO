@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # Modern test suites at fixed node budget with solve-time analysis (BT-style).
 # usage: suite2.py engine nodes [workers] [suites]
 # per suite: solved/total, "BT" score = mean over positions of log2(nodes until the right move was found and kept)

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 """Same position, same side to move, several engines (rules: ROADMAP a4).
 collect: posjudge.py collect out.jsonl N conc rec.jsonl [...]   (engines from env ENGINES="name=cmd@clock_seconds;...")
 fit:     posjudge.py fit out.jsonl A_name judge_name [...]      (regress A on each judge + features, side-to-move view)"""

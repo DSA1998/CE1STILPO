@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 """Classify A's lost games from a match.py REC file (rules: ROADMAP a1).
 usage: lossclass.py rec.jsonl [more.jsonl ...]
 Judge J = opponent's score turned to A's side (one per opponent move)."""

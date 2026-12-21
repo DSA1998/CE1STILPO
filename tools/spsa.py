@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # SPSA over UCI spin options. usage: spsa.py engine params.json pairs base inc conc out.json
 import sys, json, random, math
 sys.argv = sys.argv  # noqa

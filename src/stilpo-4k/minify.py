@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 """Minify Stilpo source: #ifdef blocks, drop comments, rename identifiers, squeeze whitespace.
 #ifdef X ... #else ... #endif keeps only the text after #else; #ifdef X ... #endif with no #else is dropped entirely."""
 import re, sys, collections

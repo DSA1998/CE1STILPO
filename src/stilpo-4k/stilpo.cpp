@@ -242,9 +242,34 @@ int VAL[7] = {100, 320, 330, 500, 900};
 #ifdef DEV
 long maxNodes;  // dev builds: "go nodes N" for deterministic test-suite / bench measurements
 #endif
+#ifdef OB
+// GUI front end only: a reader thread queues the input, so "stop"/"quit" can end a search ("go infinite")
+// and "isready" is answered at once. The search itself is the same code on the same thread as the 4K build.
+mutex QM;
+condition_variable QC;
+deque<string> Q;
+bool stopPending() {
+    lock_guard g(QM);
+#ifdef DEV
+    return Q.size() && Q[0] == "stop";  // piped bench input ends with "quit": let the last search finish
+#else
+    return Q.size() && (Q[0] == "stop" || Q[0] == "quit");
+#endif
+}
+bool readLine(string& l) {
+    unique_lock g(QM);
+    QC.wait(g, [] { return Q.size(); });
+    l = Q.front();
+    Q.pop_front();
+    return l != "quit";
+}
+#endif
 
 int search(Pos& s, int alpha, int beta, int depth, int ply, int nul) {
     if (!(++nodes & 1023) && nowMs() - startT > hardT) stopped = 1;
+#ifdef OB
+    if (!(nodes & 1023) && stopPending()) stopped = 1;
+#endif
 #ifdef DEV
     if (maxNodes && nodes > maxNodes) stopped = 1;
 #endif
@@ -389,14 +414,35 @@ int main() {
     for (int q = 0; q < 64; q++)
         KT[q] = attacks(4, q, ~0ULL);
     Pos pos;
-    string line, tok;
+    string line;
+    // Two front ends over the same engine (search, evaluation, time use are identical):
+    // default = the 4K TCEC entry: the TCEC 4k rules' UCI subset only (uci, isready, position startpos moves,
+    //   go [wtime btime winc binc], quit); anything else, including empty lines, is ignored. Threads = hardware threads.
+    // OB = test builds and the Windows release exes: adds position fen, setoption Threads, movetime,
+    //   go infinite + stop, and accepts ucinewgame (no-op, as in the 4K build).
+    // Moves are parsed directly in both (checked identical to legal-move matching, ROADMAP G.2).
+#ifdef OB
+    thread([] {
+        string l;
+        while (getline(cin, l))
+            if (l == "isready")
+                cout << "readyok" << endl;
+            else {
+                lock_guard g(QM);
+                Q.push_back(l);
+                QC.notify_one();
+            }
+        lock_guard g(QM);
+        Q.push_back("quit");
+        QC.notify_one();
+    }).detach();
+    while (readLine(line)) {
+#else
     while (getline(cin, line)) {
+#endif
         istringstream in(line);
+        string tok;
         in >> tok;
-        // Two front ends. OB (test builds, Windows release exes): full UCI with FEN, Threads, movetime.
-        // Default (the 4K TCEC entry, as in ice4's and c4ke's TCEC builds): only "position startpos moves ..."
-        // and "go wtime btime winc binc"; threads = hardware threads. Moves are parsed directly in both
-        // (checked identical to legal-move matching on 300 random games, ROADMAP G.2).
         if (tok == "uci")
             cout <<
 #ifdef OB
@@ -456,7 +502,7 @@ int main() {
                 hardT = t / 4 + inc, mt = t / 36 + inc / 2;
             hardT = max(hardT, 1L);
 #else
-            long t[4];
+            long t[4]{99999, 99999};  // bare "go": a finite search, since the 4K build does not read "stop"
             for (long& v : t) in >> tok >> v;
             hardT = max(t[pos.fl] / 4 + t[pos.fl + 2], 1L);
             long mt = t[pos.fl] / 36 + t[pos.fl + 2] / 2;

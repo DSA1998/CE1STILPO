@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # apply_spsa.py src.cpp spsa.json out.cpp : write SPSA-tuned search constants into the readable source
 import sys, json
 s = open(sys.argv[1]).read()

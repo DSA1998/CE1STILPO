@@ -1,4 +1,5 @@
 #!/bin/sh
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # compressed payload size of a source (subset of build.sh's xz grid); release size is about this + 100
 R=$(cd "$(dirname "$0")/../.." && pwd); T=$(mktemp)
 python3 "$R/src/stilpo-4k/minify.py" "$1" > "$T"

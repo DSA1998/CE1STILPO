@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # Fast Texel tuner: parallel trace, cached sparse features, optional K fit, Adam with early stop.
 # usage: tune6.py tracebin data1,data2 src.cpp iters out.cpp   env: LAM MAXN KFIT=1 THREADS CACHE=1 CACHEDIR
 # iters=0 only prints the loss of the source's current weights on the data (use for held-out checks).

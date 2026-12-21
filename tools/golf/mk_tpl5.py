@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # mk_tpl.py src.cpp tpl.cpp : mark the search constants of the current source with @name@ placeholders
 import sys
 s = open(sys.argv[1]).read()

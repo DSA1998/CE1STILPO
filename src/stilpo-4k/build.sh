@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # Build the 4096-byte release: stilpo4k (sh launcher + lzma-compressed minified source)
 set -e
 cd "$(dirname "$0")"

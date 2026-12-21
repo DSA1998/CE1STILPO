@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # add the DEV hooks (go nodes, info nodes/pv) to a variant source: adddev.py in.cpp out.cpp
 import sys
 s = open(sys.argv[1]).read()

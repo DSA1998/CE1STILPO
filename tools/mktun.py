@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # make an SPSA-tunable build of the 4K source: mktun.py in.cpp out.cpp
 # exposes 18 search/time constants as UCI options (names match spsa*_params.json); defaults = values in the source
 # apply mode: mktun.py in.cpp out.cpp params.json spsa_state.json -> plain source with the tuned constants written in

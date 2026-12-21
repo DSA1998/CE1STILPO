@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 import sys, subprocess, json
 # greedy.py base.cpp reps.json out.cpp : apply each (a,b) only if it lowers compressed size and keeps output hash
 base=open(sys.argv[1]).read(); R=json.load(open(sys.argv[2]))

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 """Real-game tuning positions (rules: ROADMAP e1): early positions of TCEC/CCC/CCRL games with a deep Lichess eval.
 usage: mkrealdata.py positions_labeled.csv out.txt [min_depth]
 out lines: fen;score(side to move, cp);result(white POV, mean game score)   -- the format tools/tune6.py reads.

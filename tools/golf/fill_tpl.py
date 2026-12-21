@@ -1,3 +1,4 @@
+# Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 # fill_tpl.py tpl.cpp params.json [state.json] out.cpp [tun]
 # numbers: from state theta (or params defaults); tun: tp[i] + setoption handler
 import sys, json, re
