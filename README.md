@@ -10,7 +10,7 @@ C++23, Code Golf
 
 ## Version
 
-Pre-built binaries of **Stilpo 4K** are available on the [Releases](../../releases) page. The latest development version (4,067 bytes; Lazy SMP, Kogge-Stone sliders, LMR on captures) is maintained in `src/stilpo-4k/`.
+Pre-built binaries of **Stilpo 4K** are available on the [Releases](../../releases) page. The latest development version (4,047 bytes; Lazy SMP, Kogge-Stone sliders, LMR on captures) is maintained in `src/stilpo-4k/`.
 
 
 
@@ -19,9 +19,9 @@ Pre-built binaries of **Stilpo 4K** are available on the [Releases](../../releas
 ```
 Project Structure
 • src/stilpo-2k/: 2 KB variant (stilpo.cpp [2,044 B], stilpo-readable.cpp)
-• src/stilpo-4k/: 4 KB variant (stilpo.cpp, stilpo.min.cpp, stilpo4k [4,096 B], build scripts)
-• tools/: Utilities for matches, SPSA/Texel tuning, and 4 KB packing (tools/README.md)
-• dataset/: Datasets and scripts for tuning and testing (dataset/README.md)
+• src/stilpo-4k/: 4 KB variant (stilpo.cpp, stilpo.min.cpp, stilpo4k [4,047 B of 4,096], build scripts)
+• tools/: Utilities for matches, SPSA/Texel tuning, and 4 KB packing
+• dataset/: Datasets and scripts for tuning and testing (not included in this repository)
 ```
 
 ## build
