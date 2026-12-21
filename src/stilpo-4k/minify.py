@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Minify Stilpo source: drop comments and #ifdef blocks, rename identifiers, squeeze whitespace."""
+"""Minify Stilpo source: #ifdef blocks, drop comments, rename identifiers, squeeze whitespace.
+#ifdef X ... #else ... #endif keeps only the text after #else; #ifdef X ... #endif with no #else is dropped entirely."""
 import re, sys, collections
 src = open(sys.argv[1], encoding="latin1").read()
-# drop #ifdef ... #endif blocks (debug only)
+# resolve #ifdef ... #endif blocks (see docstring)
 src = re.sub(r'#ifdef \w+\n(.*?)#endif\n', lambda m: m.group(1).split('#else\n')[1] if '#else\n' in m.group(1) else '', src, flags=re.S)
 # pack the eval parameter table into a raw byte string decoded at startup
 pm = re.search(r'int P\[(\d+)\] = \{(.*?)\};', src, re.S)
@@ -27,7 +28,7 @@ src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
 KEEP = set('''alignas auto bool break case char const constexpr continue default do double else enum extern false float for if inline int long namespace operator return short signed sizeof static struct switch true typedef unsigned using void while
 std bits stdc include define main thread_local volatile jthread __builtin_prefetch
 abs swap max min clamp log fill memset popcount countr_zero countl_zero byteswap max_element getline istream istringstream string cout cin endl isdigit islower tolower
-__builtin_ia32_pext_di _pext_u64 chrono duration_cast milliseconds steady_clock now time_since_epoch count vector begin end find npos function uint64_t int16_t uint8_t
+chrono duration_cast milliseconds steady_clock now time_since_epoch count vector begin end find npos function uint64_t int16_t uint8_t
 '''.split())
 tok_re = re.compile(r'''(?P<pp>\#[^\n]*)|(?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<id>[A-Za-z_]\w*)|(?P<num>0[xX][0-9a-fA-F]+[uUlL]*|\d+\.?\d*(?:[eE][-+]?\d+)?(?:ms\b|[uUlL]*))|(?P<op>::|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[-+*/%&|^!~<>=?:;,.(){}\[\]])|(?P<ws>\s+)''')
 toks = []

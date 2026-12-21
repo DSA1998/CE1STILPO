@@ -36,7 +36,7 @@ g++ -std=c++23 -O3 -march=native -pthread -o stilpo src/stilpo-4k/stilpo.cpp
 # 4,096-byte packed build -> src/stilpo-4k/stilpo4k
 src/stilpo-4k/build.sh
 
-# Release bundle (exe, 4K build, checksums, zip -> src/stilpo-4k/dist/stilpo-4k-<ver>/; requires g++-mingw-w64-x86-64-posix)
+# Release bundle (exe, 4K build, checksums, zip -> src/stilpo-4k/dist/stilpo-4k-<ver>/; requires g++-mingw-w64-x86-64-posix, xz, zip)
 src/stilpo-4k/release.sh 1.0
 ```
 

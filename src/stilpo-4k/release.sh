@@ -2,9 +2,10 @@
 # Make every file of one Stilpo 4K release from the current stilpo.cpp, so all of them always match:
 #   stilpo-4k-V-windows-x86_64{-avx2,-modern,}.exe         Windows builds (not size-limited)
 #   stilpo-4k-V-linux-4096b                                  TCEC 4K entry (launcher + LZMA payload, must be <= 4096 B)
-#   stilpo-4k-V-src-readable.cpp / -src-minified.cpp / -src.lzma   the source in its three forms
-#   stilpo-4k-V-LICENSE                                      GPL-3.0 text (must ship with every binary)
+#   stilpo-4k-V-source.zip                                   the source in three forms: -src-readable.cpp, -src-minified.cpp, -src.lzma
+#   LICENSE.txt                                              GPL-3.0 text (must ship with every binary)
 #   stilpo-4k-V-SHA256SUMS, stilpo-4k-V-release.zip         checksums of all files, everything in one zip
+# Output folder: dist/stilpo-4k-V/ with exactly these files: the windows exes, linux-4096b, source.zip, LICENSE.txt, SHA256SUMS, release.zip.
 # Needs g++-mingw-w64-x86-64-posix, xz, zip.   usage: ./release.sh VERSION [outdir]   (default outdir: dist/, not committed)
 set -e
 cd "$(dirname "$0")"
@@ -19,7 +20,7 @@ cp stilpo.cpp "$P-src-readable.cpp"
 cp stilpo.min.cpp "$P-src-minified.cpp"
 sed 1,4d stilpo4k > "$P-src.lzma"
 cp stilpo4k "$P-linux-4096b"
-cp ../../LICENSE "$P-LICENSE"
+cp ../../LICENSE "$O/LICENSE.txt"
 # Windows has a 32-bit long: widen it for the timer and node counters
 sed -E 's/\blong\b/int64_t/g; s/\b([0-9]+)L\b/int64_t(\1)/g' stilpo.cpp > "$O/win-src.cpp"
 CXX=${CXX:-x86_64-w64-mingw32-g++-posix}
@@ -31,7 +32,9 @@ build x86_64-modern "-march=x86-64-v2"   # older CPUs with POPCNT
 build x86_64 "-march=x86-64"             # any 64-bit CPU
 rm "$O/win-src.cpp"
 cd "$O"
-sha256sum "stilpo-4k-$V"-* > "stilpo-4k-$V-SHA256SUMS"
-zip -q -9 "stilpo-4k-$V-release.zip" "stilpo-4k-$V"-*
+zip -q -9 "stilpo-4k-$V-source.zip" "stilpo-4k-$V-src-readable.cpp" "stilpo-4k-$V-src-minified.cpp" "stilpo-4k-$V-src.lzma"
+rm "stilpo-4k-$V-src-readable.cpp" "stilpo-4k-$V-src-minified.cpp" "stilpo-4k-$V-src.lzma"
+sha256sum "stilpo-4k-$V"-* LICENSE.txt > "stilpo-4k-$V-SHA256SUMS"
+zip -q -9 "stilpo-4k-$V-release.zip" "stilpo-4k-$V"-* LICENSE.txt
 ls -l
 echo "release stilpo-4k-$V: 4K entry $n bytes"
