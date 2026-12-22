@@ -10,23 +10,6 @@ using U = uint64_t;
 
 // ---------------------------------------------------------------- bitboards
 const U FA = 0x0101010101010101, FH = FA << 7;
-int DS[8] = {8, -8, 1, -1, 9, 7, -7, -9};
-U DM[8] = {~0ULL, ~0ULL, ~FA, ~FH, ~FA, ~FH, ~FA, ~FH};
-
-U sh(U b, int d) { return (d > 0 ? b << d : b >> -d); }
-
-// sliding attacks by Kogge-Stone fills (t 0 bishop, 1 rook): three shifts per direction, no tables
-U KT[64];
-U sl(int t, int sq, U occ) {
-    U a = 0;
-    for (int d = 4 * !t; d < 4 + 4 * !t; d++) {
-        U g = 1ULL << sq, e = ~occ & DM[d];
-        for (int k = 1; k < 8; k *= 2) g |= e & sh(g, DS[d] * k), e &= sh(e, DS[d] * k);
-        a |= sh(g, DS[d]) & DM[d];
-    }
-    return a;
-}
-
 U adj(U b) { return b << 1 & ~FA | b >> 1 & ~FH; }
 U knight(U b) {
     U a = adj(b), c = adj(a) ^ b;  // single-bit b only
@@ -34,12 +17,19 @@ U knight(U b) {
 }
 
 
+// attacks of a piece (1 knight .. 5 king); sliders by obstruction difference: on each line, one subtraction takes
+// everything from the nearest blocker below to the nearest blocker above. LN: the lines through a square, without it
+// (0, 1 diagonals, 2 file, 3 rank, 4 unused squares)
+U KT[64], LN[64][5];
 U attacks(int pt, int sq, U occ) {
-    return pt == 1 ? knight(1ULL << sq)
-         : pt == 2 ? sl(0, sq, occ)
-         : pt == 3 ? sl(1, sq, occ)
-         : pt == 4 ? sl(0, sq, occ) | sl(1, sq, occ)
-                   : KT[sq];
+    U b = 1ULL << sq, a = 0;
+    if (pt < 2) return knight(b);
+    if (pt > 4) return KT[sq];
+    for (int d = pt % 2 * 2; d < 2 + pt / 3 * 2; d++) {
+        U l = LN[sq][d], o = l & occ, u = o & -b;
+        a |= l & 2 * (u & -u) - bit_floor(o & b - 1 | 1);
+    }
+    return a;
 }
 
 // ---------------------------------------------------------------- position
@@ -64,8 +54,8 @@ int pieceOn(Pos& s, int sq) {
 
 bool attacked(Pos& s, int sq) {
     U t = s.c[1], a = adj(1ULL << sq) << 8 & s.p[0];
-    for (int pt = 1; pt < 6; pt++) a |= attacks(pt, sq, s.c[0] | t) & s.p[pt];
-    return a & t;
+    for (int pt = 1; pt < 4; pt++) a |= attacks(pt, sq, s.c[0] | t) & (s.p[pt] | (pt > 1) * s.p[4]);
+    return (a | KT[sq] & s.p[5]) & t;
 }
 
 bool inCheck(Pos& s) { return attacked(s, countr_zero(s.p[5] & s.c[0])); }
@@ -426,6 +416,10 @@ int go(Pos& s, long soft) {
 
 // ---------------------------------------------------------------- UCI
 int main() {
+    for (int q = 0; q < 4096; q++) {
+        int a = q / 64, b = q % 64, x = a % 8 - b % 8, y = a / 8 - b / 8;
+        LN[a][x == y ? 0 : x == -y ? 1 : x ? y ? 4 : 3 : 2] |= U(a != b) << b;
+    }
     for (int q = 0; q < 64; q++)
         KT[q] = attacks(4, q, ~0ULL);
     while (!(tt = (TTE*)calloc(TTN, 16))) TTN /= 2;
