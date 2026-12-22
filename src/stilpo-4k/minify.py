@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 DSA1998. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE)
 """Minify Stilpo source: #ifdef blocks, drop comments, rename identifiers, squeeze whitespace.
-#ifdef X ... #else ... #endif keeps only the text after #else; #ifdef X ... #endif with no #else is dropped entirely."""
+#ifdef X ... #else ... #endif keeps only the text after #else, unless X is given on the command line
+(usage: minify.py stilpo.cpp [MACRO ...], e.g. TCEC for the Stilpo-tcec 4K build); nesting allowed."""
 import re, sys, collections
 src = open(sys.argv[1], encoding="latin1").read()
 # resolve #ifdef ... #endif blocks (see docstring)
-out, st = [], []  # st: (parent active, this branch active); nesting allowed
+DEFS = set(sys.argv[2:])
+out, st = [], []  # st: (parent active, this branch active, macro defined); nesting allowed
 for ln in src.split('\n'):
-    k = ln.strip().split(' ')[0]
-    on = all(a for _, a in st)
-    if k == '#ifdef': st.append((on, False))
-    elif k == '#else': st[-1] = (st[-1][0], st[-1][0])
+    w = ln.strip().split(' ')
+    k = w[0]
+    on = all(a for _, a, _ in st)
+    if k == '#ifdef': st.append((on, on and w[1] in DEFS, w[1] in DEFS))
+    elif k == '#else': st[-1] = (st[-1][0], st[-1][0] and not st[-1][2], st[-1][2])
     elif k == '#endif': st.pop()
     elif on: out.append(ln)
 assert not st
@@ -36,7 +39,7 @@ if pm:
 src = re.sub(r'//[^\n]*', '', src)
 src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
 KEEP = set('''alignas auto bool break case char const constexpr continue default do double else enum extern false float for if inline int long namespace operator return short signed sizeof static struct switch true typedef unsigned using void while
-std bits stdc include define main thread_local volatile jthread thread hardware_concurrency __builtin_prefetch
+std bits stdc include define main thread_local volatile jthread thread hardware_concurrency calloc free __builtin_prefetch
 abs swap max min clamp log fill memset popcount countr_zero countl_zero byteswap max_element getline istream istringstream string cout cin endl isdigit islower tolower
 chrono duration_cast milliseconds steady_clock now time_since_epoch count vector begin end find npos function uint64_t int16_t uint8_t
 '''.split())

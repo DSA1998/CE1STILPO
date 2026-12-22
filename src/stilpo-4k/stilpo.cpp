@@ -222,18 +222,30 @@ struct TTE {
     uint8_t depth, flag;  // flag: 0 exact, 1 lower bound, 2 upper bound
     int16_t ev;  // raw static eval cache
 };
-const int TTN = 1 << 22, MATE = 30000, INF = 32000;
-TTE tt[TTN];
+const int MATE = 30000, INF = 32000;
+// Build configurations differ only here and in the UCI front end (search and evaluation are the same):
+//   OB (Windows exes, test builds): Threads and Hash are UCI options, defaults 1 thread, 64 MiB (as v1.0)
+//   TCEC (4K Stilpo-tcec):          256 threads, 2^34 entries x 16 B = 256 GiB
+//   default (4K Stilpo-mini):       1 thread, 2^19 entries x 16 B = 8 MiB
+// The TT is calloc'ed at startup and halved until the allocation succeeds, so a machine without the memory still plays.
+#ifdef OB
+int nThreads = 1;
+U TTN = 1 << 22;
+#else
+#ifdef TCEC
+int nThreads = 256;
+U TTN = 1ULL << 34;
+#else
+int nThreads = 1;
+U TTN = 1 << 19;
+#endif
+#endif
+TTE* tt;
 // Lazy SMP: search state is per thread, the TT is shared, helpers run their own iterative deepening
 thread_local int CH[32768], hist[4096], CT[384][384], pm[130], killer[128], rootBest;
 thread_local U H[1100], nodes;
 volatile int stopped;
-int gameLen, nThreads =
-#ifdef OB
-    1;
-#else
-    thread::hardware_concurrency();
-#endif
+int gameLen;
 long startT, hardT;
 
 long nowMs() { return chrono::steady_clock::now().time_since_epoch() / 1ms; }
@@ -377,11 +389,14 @@ int go(Pos& s, long soft) {
     stopped = 0;
     nodes = 0;
     int score = 0, best = 0;
-    jthread th[999];
-    for (int i = 1; i < nThreads; i++)
-        th[i] = jthread([&] {
-            for (int d = 1; d < 64 && !stopped; d++) search(s, -INF, INF, d, 0, 0);
-        });
+    // helpers are started from a separate thread so the main search begins at once (starting 255 threads one by one
+    // took longer than a fast move's time limit on Windows, ROADMAP G.5), and stop being started once the move is done
+    jthread th[999], sp([&] {
+        for (int i = 1; i < nThreads && !stopped; i++)
+            th[i] = jthread([&] {
+                for (int d = 1; d < 64 && !stopped; d++) search(s, -INF, INF, d, 0, 0);
+            });
+    });
     for (int d = 1; d < 64; d++) {
         int delta = 21, a = d > 3 ? score - delta : -INF, b = d > 3 ? score + delta : INF;
         for (;;) {
@@ -413,13 +428,14 @@ int go(Pos& s, long soft) {
 int main() {
     for (int q = 0; q < 64; q++)
         KT[q] = attacks(4, q, ~0ULL);
+    while (!(tt = (TTE*)calloc(TTN, 16))) TTN /= 2;
     Pos pos;
     string line;
     // Two front ends over the same engine (search, evaluation, time use are identical):
-    // default = the 4K TCEC entry: the TCEC 4k rules' UCI subset only (uci, isready, position startpos moves,
-    //   go [wtime btime winc binc], quit); anything else, including empty lines, is ignored. Threads = hardware threads.
-    // OB = test builds and the Windows release exes: adds position fen, setoption Threads, movetime,
-    //   go infinite + stop, and accepts ucinewgame (no-op, as in the 4K build).
+    // default = both 4K builds (mini, tcec): the TCEC 4k rules' UCI subset only (uci, isready, position startpos moves,
+    //   go [wtime btime winc binc], quit); anything else, including empty lines, is ignored.
+    // OB = test builds and the Windows release exes: adds position fen, options Threads and Hash, movetime,
+    //   go infinite + stop, and accepts ucinewgame (no-op, as in the 4K builds).
     // Moves are parsed directly in both (checked identical to legal-move matching, ROADMAP G.2).
 #ifdef OB
     thread([] {
@@ -447,12 +463,20 @@ int main() {
             cout <<
 #ifdef OB
                 "id name Stilpo\noption name Threads type spin default 1 min 1 max 999\n"
+                "option name Hash type spin default 64 min 1 max 262144\n"
 #endif
                 "uciok" << endl;
 #ifdef OB
         else if (tok == "setoption") {
             in >> tok >> tok;
             if (tok[0] == 'T') in >> tok >> nThreads;
+            if (tok[0] == 'H') {  // Hash in MiB -> largest power-of-two entry count that fits
+                long mb;
+                in >> tok >> mb;
+                free(tt);
+                for (TTN = 1; TTN * 32 <= (U)mb << 20;) TTN *= 2;
+                while (!(tt = (TTE*)calloc(TTN, 16))) TTN /= 2;
+            }
         }
 #endif
         else if (tok == "isready")
